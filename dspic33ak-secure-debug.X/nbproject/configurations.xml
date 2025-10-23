@@ -6,6 +6,8 @@
                    projectFiles="true">
       <itemPath>printfmacro.inc</itemPath>
       <itemPath>main.h</itemPath>
+      <itemPath>spi.h</itemPath>
+      <itemPath>clock.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -23,6 +25,8 @@
       <itemPath>config.c</itemPath>
       <itemPath>uart.c</itemPath>
       <itemPath>main.s</itemPath>
+      <itemPath>spi.c</itemPath>
+      <itemPath>clock.c</itemPath>
     </logicalFolder>
   </logicalFolder>
   <projectmakefile>Makefile</projectmakefile>
@@ -808,6 +812,8 @@
                   value="${memories.instruction.ram.ranges}"/>
         <property key="memories.programmemory" value="true"/>
         <property key="memories.programmemory.ranges" value="800000-87ffff"/>
+        <property key="programmerToGoFilePath"
+                  value="C:/MyWorkSpace/Projects/Secure Debug/dspic33ak-secure-debug/dspic33ak-secure-debug.X/debug/default/dspic33ak-secure-debug_ptg"/>
         <property key="programoptions.donoteraseauxmem" value="false"/>
         <property key="programoptions.eraseb4program" value="true"/>
         <property key="programoptions.pgmentry.voltage" value="low"/>
