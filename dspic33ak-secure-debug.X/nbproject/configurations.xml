@@ -4,15 +4,88 @@
     <logicalFolder name="HeaderFiles"
                    displayName="Header Files"
                    projectFiles="true">
-      <itemPath>printfmacro.inc</itemPath>
-      <itemPath>main.h</itemPath>
-      <itemPath>spi.h</itemPath>
-      <itemPath>clock.h</itemPath>
+      <logicalFolder name="f1" displayName="crypto" projectFiles="true">
+        <logicalFolder name="f1" displayName="common_crypto" projectFiles="true">
+          <itemPath>crypto/common_crypto/crypto_common.h</itemPath>
+          <itemPath>crypto/common_crypto/crypto_config.h</itemPath>
+          <itemPath>crypto/common_crypto/crypto_digsign.h</itemPath>
+          <itemPath>crypto/common_crypto/crypto_hash.h</itemPath>
+          <itemPath>crypto/common_crypto/crypto_rng.h</itemPath>
+          <itemPath>crypto/common_crypto/device.h</itemPath>
+        </logicalFolder>
+        <logicalFolder name="f2" displayName="drivers" projectFiles="true">
+          <logicalFolder name="f1" displayName="library" projectFiles="true">
+            <itemPath>crypto/drivers/library/cam_ecdsa.h</itemPath>
+            <itemPath>crypto/drivers/library/cam_hash.h</itemPath>
+            <itemPath>crypto/drivers/library/cam_pke.h</itemPath>
+            <itemPath>crypto/drivers/library/cam_trng.h</itemPath>
+            <itemPath>crypto/drivers/library/cam_version.h</itemPath>
+          </logicalFolder>
+          <logicalFolder name="f2" displayName="wrapper" projectFiles="true">
+            <itemPath>crypto/drivers/wrapper/crypto_cam05346_wrapper.h</itemPath>
+            <itemPath>crypto/drivers/wrapper/crypto_digisign_cam05346_wrapper.h</itemPath>
+            <itemPath>crypto/drivers/wrapper/crypto_hash_cam05346_wrapper.h</itemPath>
+            <itemPath>crypto/drivers/wrapper/crypto_rng_cam05346_wrapper.h</itemPath>
+          </logicalFolder>
+        </logicalFolder>
+      </logicalFolder>
+      <logicalFolder name="f2" displayName="irt" projectFiles="true">
+        <itemPath>irt/irt.h</itemPath>
+      </logicalFolder>
+      <logicalFolder name="MCC Generated Files"
+                     displayName="MCC Generated Files"
+                     projectFiles="true">
+        <logicalFolder name="spi_client" displayName="spi_client" projectFiles="true">
+          <itemPath>mcc_generated_files/spi_client/spi1.h</itemPath>
+          <itemPath>mcc_generated_files/spi_client/spi_client_interface.h</itemPath>
+        </logicalFolder>
+        <logicalFolder name="system" displayName="system" projectFiles="true">
+          <itemPath>mcc_generated_files/system/dmt.h</itemPath>
+          <itemPath>mcc_generated_files/system/clock_types.h</itemPath>
+          <itemPath>mcc_generated_files/system/clock.h</itemPath>
+          <itemPath>mcc_generated_files/system/watchdog.h</itemPath>
+          <itemPath>mcc_generated_files/system/traps.h</itemPath>
+          <itemPath>mcc_generated_files/system/interrupt.h</itemPath>
+          <itemPath>mcc_generated_files/system/interrupt_types.h</itemPath>
+          <itemPath>mcc_generated_files/system/system_types.h</itemPath>
+          <itemPath>mcc_generated_files/system/system.h</itemPath>
+          <itemPath>mcc_generated_files/system/pins.h</itemPath>
+          <itemPath>mcc_generated_files/system/reset.h</itemPath>
+          <itemPath>mcc_generated_files/system/reset_types.h</itemPath>
+        </logicalFolder>
+        <logicalFolder name="timer" displayName="timer" projectFiles="true">
+          <itemPath>mcc_generated_files/timer/tmr1.h</itemPath>
+          <itemPath>mcc_generated_files/timer/timer_interface.h</itemPath>
+        </logicalFolder>
+        <logicalFolder name="uart" displayName="uart" projectFiles="true">
+          <itemPath>mcc_generated_files/uart/uart_interface.h</itemPath>
+          <itemPath>mcc_generated_files/uart/uart1.h</itemPath>
+          <itemPath>mcc_generated_files/uart/uart_types.h</itemPath>
+        </logicalFolder>
+      </logicalFolder>
+      <logicalFolder name="f3" displayName="nvm" projectFiles="true">
+        <itemPath>nvm/nvm.h</itemPath>
+      </logicalFolder>
+      <logicalFolder name="f4"
+                     displayName="randomNumberGenerator"
+                     projectFiles="true">
+        <itemPath>randomNumberGenerator/app_trng.h</itemPath>
+      </logicalFolder>
+      <logicalFolder name="f5" displayName="readPublicKey" projectFiles="true">
+        <itemPath>readPublicKey/readPublicKey.h</itemPath>
+      </logicalFolder>
+      <logicalFolder name="f6"
+                     displayName="signatureVerification"
+                     projectFiles="true">
+        <itemPath>digitalSignatureVerification/verifyDigitalSignature.h</itemPath>
+      </logicalFolder>
+      <itemPath>common.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
                    projectFiles="true">
       <itemPath>Makefile</itemPath>
+      <itemPath>dspic33ak-secure-debug.mc3</itemPath>
     </logicalFolder>
     <logicalFolder name="LinkerScript"
                    displayName="Linker Files"
@@ -21,14 +94,86 @@
     <logicalFolder name="SourceFiles"
                    displayName="Source Files"
                    projectFiles="true">
+      <logicalFolder name="f1" displayName="cyrpto" projectFiles="true">
+        <logicalFolder name="f1" displayName="common_crypto" projectFiles="true">
+          <logicalFolder name="f1" displayName="src" projectFiles="true">
+            <itemPath>crypto/common_crypto/src/crypto_digsign.c</itemPath>
+            <itemPath>crypto/common_crypto/src/crypto_hash.c</itemPath>
+            <itemPath>crypto/common_crypto/src/crypto_rng.c</itemPath>
+          </logicalFolder>
+        </logicalFolder>
+        <logicalFolder name="f2" displayName="drivers" projectFiles="true">
+          <logicalFolder name="f1" displayName="library" projectFiles="true">
+          </logicalFolder>
+          <logicalFolder name="f2" displayName="wrapper" projectFiles="true">
+            <logicalFolder name="f1" displayName="src" projectFiles="true">
+              <itemPath>crypto/drivers/wrapper/src/crypto_cam05346_wrapper.c</itemPath>
+              <itemPath>crypto/drivers/wrapper/src/crypto_digisign_cam05346_wrapper.c</itemPath>
+              <itemPath>crypto/drivers/wrapper/src/crypto_hash_cam05346_wrapper.c</itemPath>
+              <itemPath>crypto/drivers/wrapper/src/crypto_rng_cam05346_wrapper.c</itemPath>
+            </logicalFolder>
+          </logicalFolder>
+        </logicalFolder>
+      </logicalFolder>
+      <logicalFolder name="f2" displayName="irt" projectFiles="true">
+        <itemPath>irt/irt.c</itemPath>
+      </logicalFolder>
+      <logicalFolder name="MCC Generated Files"
+                     displayName="MCC Generated Files"
+                     projectFiles="true">
+        <logicalFolder name="spi_client" displayName="spi_client" projectFiles="true">
+          <logicalFolder name="src" displayName="src" projectFiles="true">
+            <itemPath>mcc_generated_files/spi_client/src/spi1.c</itemPath>
+          </logicalFolder>
+        </logicalFolder>
+        <logicalFolder name="system" displayName="system" projectFiles="true">
+          <logicalFolder name="src" displayName="src" projectFiles="true">
+            <itemPath>mcc_generated_files/system/src/dmt_asm.s</itemPath>
+            <itemPath>mcc_generated_files/system/src/dmt.c</itemPath>
+            <itemPath>mcc_generated_files/system/src/clock.c</itemPath>
+            <itemPath>mcc_generated_files/system/src/config_bits.c</itemPath>
+            <itemPath>mcc_generated_files/system/src/interrupt.c</itemPath>
+            <itemPath>mcc_generated_files/system/src/traps.c</itemPath>
+            <itemPath>mcc_generated_files/system/src/where_was_i.s</itemPath>
+            <itemPath>mcc_generated_files/system/src/system.c</itemPath>
+            <itemPath>mcc_generated_files/system/src/pins.c</itemPath>
+            <itemPath>mcc_generated_files/system/src/reset.c</itemPath>
+          </logicalFolder>
+        </logicalFolder>
+        <logicalFolder name="timer" displayName="timer" projectFiles="true">
+          <logicalFolder name="src" displayName="src" projectFiles="true">
+            <itemPath>mcc_generated_files/timer/src/tmr1.c</itemPath>
+          </logicalFolder>
+        </logicalFolder>
+        <logicalFolder name="uart" displayName="uart" projectFiles="true">
+          <logicalFolder name="src" displayName="src" projectFiles="true">
+            <itemPath>mcc_generated_files/uart/src/uart1.c</itemPath>
+          </logicalFolder>
+        </logicalFolder>
+      </logicalFolder>
+      <logicalFolder name="f3" displayName="nvm" projectFiles="true">
+        <itemPath>nvm/nvm.c</itemPath>
+      </logicalFolder>
+      <logicalFolder name="f4"
+                     displayName="randomNumberGenerator"
+                     projectFiles="true">
+        <itemPath>randomNumberGenerator/app_trng.c</itemPath>
+      </logicalFolder>
+      <logicalFolder name="f5" displayName="readPublicKey" projectFiles="true">
+        <itemPath>readPublicKey/readPublicKey.c</itemPath>
+      </logicalFolder>
+      <logicalFolder name="f6"
+                     displayName="signatureVerification"
+                     projectFiles="true">
+        <itemPath>digitalSignatureVerification/verifyDigitalSignature.c</itemPath>
+      </logicalFolder>
       <itemPath>main.c</itemPath>
-      <itemPath>config.c</itemPath>
-      <itemPath>uart.c</itemPath>
-      <itemPath>main.s</itemPath>
-      <itemPath>spi.c</itemPath>
-      <itemPath>clock.c</itemPath>
+      <itemPath>generated_keystore.S</itemPath>
     </logicalFolder>
   </logicalFolder>
+  <sourceRootList>
+    <Elem></Elem>
+  </sourceRootList>
   <projectmakefile>Makefile</projectmakefile>
   <confs>
     <conf name="default" type="2">
@@ -39,17 +184,18 @@
         <targetPluginBoard></targetPluginBoard>
         <platformTool>pkob4hybrid</platformTool>
         <languageToolchain>XCDSC</languageToolchain>
-        <languageToolchainVersion>3.21</languageToolchainVersion>
+        <languageToolchainVersion>3.30</languageToolchainVersion>
         <platform>3</platform>
       </toolsSet>
       <packs>
-        <pack name="dsPIC33AK-MP_DFP" vendor="Microchip" version="1.0.81"/>
+        <pack name="dsPIC33AK-MP_DFP" vendor="Microchip" version="1.3.185"/>
       </packs>
       <ScriptingSettings>
       </ScriptingSettings>
       <compileType>
         <linkerTool>
           <linkerLibItems>
+            <linkerLibFileItem>crypto/drivers/library/libcam05346-dspic33a.a</linkerLibFileItem>
           </linkerLibItems>
         </linkerTool>
         <archiverTool>
@@ -63,10 +209,10 @@
         </subordinates>
       </compileType>
       <makeCustomizationType>
-        <makeCustomizationPreStepEnabled>false</makeCustomizationPreStepEnabled>
+        <makeCustomizationPreStepEnabled>true</makeCustomizationPreStepEnabled>
         <makeUseCleanTarget>false</makeUseCleanTarget>
-        <makeCustomizationPreStep></makeCustomizationPreStep>
-        <makeCustomizationPostStepEnabled>true</makeCustomizationPostStepEnabled>
+        <makeCustomizationPreStep>cd ecdsaKeys &amp;&amp; .${_/_}preBuild$(ShExtension) &amp;&amp; cd ${ProjectDir}</makeCustomizationPreStep>
+        <makeCustomizationPostStepEnabled>false</makeCustomizationPostStepEnabled>
         <makeCustomizationPostStep></makeCustomizationPostStep>
         <makeCustomizationPutChecksumInUserID>false</makeCustomizationPutChecksumInUserID>
         <makeCustomizationEnableLongLines>false</makeCustomizationEnableLongLines>
@@ -202,153 +348,6 @@
         <property key="relaxed-math" value="false"/>
         <property key="save-temps" value="false"/>
       </C30Global>
-      <ICD4Tool>
-        <property key="ADC1" value="true"/>
-        <property key="ADC2" value="true"/>
-        <property key="ADC3" value="true"/>
-        <property key="ADC4" value="true"/>
-        <property key="ADC5" value="true"/>
-        <property key="AutoSelectMemRanges" value="auto"/>
-        <property key="BISS1" value="true"/>
-        <property key="CAN1" value="true"/>
-        <property key="CAN2" value="true"/>
-        <property key="CCP 1" value="true"/>
-        <property key="CCP 2" value="true"/>
-        <property key="CCP 3" value="true"/>
-        <property key="CCP 4" value="true"/>
-        <property key="CCP 5" value="true"/>
-        <property key="CCP 6" value="true"/>
-        <property key="CCP 7" value="true"/>
-        <property key="CCP 8" value="true"/>
-        <property key="CCP 9" value="true"/>
-        <property key="CHANGE NOTICE A" value="true"/>
-        <property key="CHANGE NOTICE B" value="true"/>
-        <property key="CHANGE NOTICE C" value="true"/>
-        <property key="CHANGE NOTICE D" value="true"/>
-        <property key="CHANGE NOTICE E" value="true"/>
-        <property key="CHANGE NOTICE F" value="true"/>
-        <property key="CHANGE NOTICE G" value="true"/>
-        <property key="CLC" value="true"/>
-        <property key="CM1" value="true"/>
-        <property key="CM2" value="true"/>
-        <property key="CM3" value="true"/>
-        <property key="CM4" value="true"/>
-        <property key="CRC" value="true"/>
-        <property key="DAC" value="true"/>
-        <property key="DMA" value="true"/>
-        <property key="FRZ" value="true"/>
-        <property key="Freeze All Other Peripherals" value="true"/>
-        <property key="HPC" value="true"/>
-        <property key="I2C1" value="true"/>
-        <property key="I2C2" value="true"/>
-        <property key="I2C3" value="true"/>
-        <property key="IOIM1" value="true"/>
-        <property key="IOIM10" value="true"/>
-        <property key="IOIM11" value="true"/>
-        <property key="IOIM12" value="true"/>
-        <property key="IOIM13" value="true"/>
-        <property key="IOIM14" value="true"/>
-        <property key="IOIM15" value="true"/>
-        <property key="IOIM16" value="true"/>
-        <property key="IOIM2" value="true"/>
-        <property key="IOIM3" value="true"/>
-        <property key="IOIM4" value="true"/>
-        <property key="IOIM5" value="true"/>
-        <property key="IOIM6" value="true"/>
-        <property key="IOIM7" value="true"/>
-        <property key="IOIM8" value="true"/>
-        <property key="IOIM9" value="true"/>
-        <property key="NVMCRC" value="true"/>
-        <property key="NVMECC" value="true"/>
-        <property key="PG1" value="true"/>
-        <property key="PG2" value="true"/>
-        <property key="PG3" value="true"/>
-        <property key="PG4" value="true"/>
-        <property key="PG5" value="true"/>
-        <property key="PG6" value="true"/>
-        <property key="PG7" value="true"/>
-        <property key="PG8" value="true"/>
-        <property key="PTG" value="true"/>
-        <property key="QEI1" value="true"/>
-        <property key="QEI2" value="true"/>
-        <property key="QEI3" value="true"/>
-        <property key="QEI4" value="true"/>
-        <property key="RAMXECC" value="true"/>
-        <property key="RAMYECC" value="true"/>
-        <property key="SENT1" value="true"/>
-        <property key="SENT2" value="true"/>
-        <property key="SPI1" value="true"/>
-        <property key="SPI2" value="true"/>
-        <property key="SPI3" value="true"/>
-        <property key="SPI4" value="true"/>
-        <property key="SecureSegment.SegmentProgramming" value="FullChipProgramming"/>
-        <property key="TIMER1" value="true"/>
-        <property key="TIMER2" value="true"/>
-        <property key="TIMER3" value="true"/>
-        <property key="ToolFirmwareFilePath"
-                  value="Press to browse for a specific firmware version"/>
-        <property key="ToolFirmwareOption.UpdateOptions"
-                  value="ToolFirmwareOption.UseLatest"/>
-        <property key="ToolFirmwareToolPack"
-                  value="Press to select which tool pack to use"/>
-        <property key="UART1" value="true"/>
-        <property key="UART2" value="true"/>
-        <property key="UART3" value="true"/>
-        <property key="communication.activationmode" value="nohv"/>
-        <property key="communication.interface"
-                  value="${communication.interface.default}"/>
-        <property key="communication.interface.jtag" value="2wire"/>
-        <property key="communication.speed" value="${communication.speed.default}"/>
-        <property key="debugoptions.debug-startup" value="Use system settings"/>
-        <property key="debugoptions.reset-behaviour" value="Use system settings"/>
-        <property key="debugoptions.simultaneous.debug" value="false"/>
-        <property key="debugoptions.useswbreakpoints" value="false"/>
-        <property key="event.recorder.debugger.behavior" value="Running"/>
-        <property key="event.recorder.enabled" value="false"/>
-        <property key="event.recorder.scvd.files" value=""/>
-        <property key="hwtoolclock.frcindebug" value="false"/>
-        <property key="lastid" value=""/>
-        <property key="memories.aux" value="false"/>
-        <property key="memories.bootflash" value="true"/>
-        <property key="memories.configurationmemory" value="false"/>
-        <property key="memories.configurationmemory2" value="true"/>
-        <property key="memories.dataflash" value="true"/>
-        <property key="memories.eeprom" value="true"/>
-        <property key="memories.exclude.configurationmemory" value="true"/>
-        <property key="memories.flashdata" value="true"/>
-        <property key="memories.id" value="true"/>
-        <property key="memories.instruction.ram.ranges"
-                  value="${memories.instruction.ram.ranges}"/>
-        <property key="memories.programmemory" value="true"/>
-        <property key="memories.programmemory.ranges" value="800000-87ffff"/>
-        <property key="poweroptions.powerenable" value="false"/>
-        <property key="programoptions.donoteraseauxmem" value="false"/>
-        <property key="programoptions.eraseb4program" value="true"/>
-        <property key="programoptions.ledbrightness" value="5"/>
-        <property key="programoptions.pgcconfig" value="pull down"/>
-        <property key="programoptions.pgcresistor.value" value="4.7"/>
-        <property key="programoptions.pgdconfig" value="pull down"/>
-        <property key="programoptions.pgdresistor.value" value="4.7"/>
-        <property key="programoptions.pgmentry.voltage" value="low"/>
-        <property key="programoptions.pgmspeed" value="Min"/>
-        <property key="programoptions.preservedataflash" value="false"/>
-        <property key="programoptions.preservedataflash.ranges"
-                  value="${memories.dataflash.default}"/>
-        <property key="programoptions.preserveeeprom" value="false"/>
-        <property key="programoptions.preserveeeprom.ranges" value=""/>
-        <property key="programoptions.preserveprogram.ranges" value=""/>
-        <property key="programoptions.preserveprogramrange" value="false"/>
-        <property key="programoptions.preserveuserid" value="false"/>
-        <property key="programoptions.program.otpconfig" value="false"/>
-        <property key="programoptions.programcalmem" value="false"/>
-        <property key="programoptions.programuserotp" value="false"/>
-        <property key="programoptions.smart.program" value="When debugging only"/>
-        <property key="programoptions.testmodeentrymethod" value="VDDFirst"/>
-        <property key="toolpack.updateoptions"
-                  value="toolpack.updateoptions.uselatestoolpack"/>
-        <property key="toolpack.updateoptions.packversion" value="2.6.1993"/>
-        <property key="voltagevalue" value="3.25"/>
-      </ICD4Tool>
       <Tool>
         <property key="ADC1" value="true"/>
         <property key="ADC2" value="true"/>
@@ -442,7 +441,6 @@
         <property key="UART1" value="true"/>
         <property key="UART2" value="true"/>
         <property key="UART3" value="true"/>
-        <property key="communication.activationmode" value="nohv"/>
         <property key="communication.interface" value=""/>
         <property key="communication.interface.jtag" value="2wire"/>
         <property key="communication.speed" value="${communication.speed.default}"/>
@@ -454,7 +452,6 @@
         <property key="event.recorder.enabled" value="false"/>
         <property key="event.recorder.scvd.files" value=""/>
         <property key="freeze.timers" value="false"/>
-        <property key="hwtoolclock.frcindebug" value="false"/>
         <property key="lastid" value=""/>
         <property key="memories.aux" value="false"/>
         <property key="memories.bootflash" value="true"/>
@@ -469,17 +466,8 @@
                   value="${memories.instruction.ram.ranges}"/>
         <property key="memories.programmemory" value="true"/>
         <property key="memories.programmemory.ranges" value="800000-87ffff"/>
-        <property key="poweroptions.powerenable" value="false"/>
-        <property key="programmerToGoFilePath"
-                  value="C:/uChip/PIC_Getting_Started/TestModules/33A_Security.X/debug/default/33A_Security_ptg"/>
-        <property key="programmerToGoImageName" value="33A_Security_ptg"/>
         <property key="programoptions.donoteraseauxmem" value="false"/>
         <property key="programoptions.eraseb4program" value="true"/>
-        <property key="programoptions.ledbrightness" value="5"/>
-        <property key="programoptions.pgcconfig" value="pull down"/>
-        <property key="programoptions.pgcresistor.value" value="4.7"/>
-        <property key="programoptions.pgdconfig" value="pull down"/>
-        <property key="programoptions.pgdresistor.value" value="4.7"/>
         <property key="programoptions.pgmentry.voltage" value="low"/>
         <property key="programoptions.pgmspeed" value="Med"/>
         <property key="programoptions.preservedataflash" value="false"/>
@@ -495,205 +483,10 @@
         <property key="programoptions.programuserotp" value="false"/>
         <property key="programoptions.smart.program" value="When debugging only"/>
         <property key="programoptions.testmodeentrymethod" value="VDDFirst"/>
-        <property key="ptgProgramImage" value="true"/>
-        <property key="ptgSendImage" value="true"/>
         <property key="toolpack.updateoptions"
-                  value="toolpack.updateoptions.uselatestoolpack"/>
-        <property key="toolpack.updateoptions.packversion" value="2.10.2360"/>
-        <property key="voltagevalue" value="3.25"/>
+                  value="toolpack.updateoptions.specifictoolpack"/>
+        <property key="toolpack.updateoptions.packversion" value="1.19.1503"/>
       </Tool>
-      <item path="config.c" ex="false" overriding="false">
-        <C30>
-        </C30>
-        <C30-AR>
-        </C30-AR>
-        <C30-AS>
-        </C30-AS>
-        <C30-CO>
-        </C30-CO>
-        <C30-LD>
-        </C30-LD>
-        <C30Global>
-        </C30Global>
-      </item>
-      <item path="main.c" ex="false" overriding="false">
-        <C30>
-        </C30>
-        <C30-AR>
-        </C30-AR>
-        <C30-AS>
-        </C30-AS>
-        <C30-CO>
-        </C30-CO>
-        <C30-LD>
-        </C30-LD>
-        <C30Global>
-        </C30Global>
-      </item>
-      <item path="main.s" ex="true" overriding="false">
-        <C30>
-        </C30>
-        <C30-AR>
-        </C30-AR>
-        <C30-AS>
-        </C30-AS>
-        <C30-CO>
-        </C30-CO>
-        <C30-LD>
-        </C30-LD>
-        <C30Global>
-        </C30Global>
-      </item>
-      <pk4hybrid>
-        <property key="ADC1" value="true"/>
-        <property key="ADC2" value="true"/>
-        <property key="ADC3" value="true"/>
-        <property key="ADC4" value="true"/>
-        <property key="ADC5" value="true"/>
-        <property key="AutoSelectMemRanges" value="auto"/>
-        <property key="BISS1" value="true"/>
-        <property key="CAN1" value="true"/>
-        <property key="CAN2" value="true"/>
-        <property key="CCP 1" value="true"/>
-        <property key="CCP 2" value="true"/>
-        <property key="CCP 3" value="true"/>
-        <property key="CCP 4" value="true"/>
-        <property key="CCP 5" value="true"/>
-        <property key="CCP 6" value="true"/>
-        <property key="CCP 7" value="true"/>
-        <property key="CCP 8" value="true"/>
-        <property key="CCP 9" value="true"/>
-        <property key="CHANGE NOTICE A" value="true"/>
-        <property key="CHANGE NOTICE B" value="true"/>
-        <property key="CHANGE NOTICE C" value="true"/>
-        <property key="CHANGE NOTICE D" value="true"/>
-        <property key="CHANGE NOTICE E" value="true"/>
-        <property key="CHANGE NOTICE F" value="true"/>
-        <property key="CHANGE NOTICE G" value="true"/>
-        <property key="CHANGE NOTICE H" value="true"/>
-        <property key="CLC" value="true"/>
-        <property key="CM1" value="true"/>
-        <property key="CM2" value="true"/>
-        <property key="CM3" value="true"/>
-        <property key="CM4" value="true"/>
-        <property key="CRC" value="true"/>
-        <property key="DAC" value="true"/>
-        <property key="DMA" value="true"/>
-        <property key="FRZ" value="true"/>
-        <property key="Freeze All Other Peripherals" value="true"/>
-        <property key="HPC" value="true"/>
-        <property key="I2C1" value="true"/>
-        <property key="I2C2" value="true"/>
-        <property key="I2C3" value="true"/>
-        <property key="IOIM1" value="true"/>
-        <property key="IOIM10" value="true"/>
-        <property key="IOIM11" value="true"/>
-        <property key="IOIM12" value="true"/>
-        <property key="IOIM13" value="true"/>
-        <property key="IOIM14" value="true"/>
-        <property key="IOIM15" value="true"/>
-        <property key="IOIM16" value="true"/>
-        <property key="IOIM2" value="true"/>
-        <property key="IOIM3" value="true"/>
-        <property key="IOIM4" value="true"/>
-        <property key="IOIM5" value="true"/>
-        <property key="IOIM6" value="true"/>
-        <property key="IOIM7" value="true"/>
-        <property key="IOIM8" value="true"/>
-        <property key="IOIM9" value="true"/>
-        <property key="NVMCRC" value="true"/>
-        <property key="NVMECC" value="true"/>
-        <property key="PG1" value="true"/>
-        <property key="PG2" value="true"/>
-        <property key="PG3" value="true"/>
-        <property key="PG4" value="true"/>
-        <property key="PG5" value="true"/>
-        <property key="PG6" value="true"/>
-        <property key="PG7" value="true"/>
-        <property key="PG8" value="true"/>
-        <property key="PTG" value="true"/>
-        <property key="QEI1" value="true"/>
-        <property key="QEI2" value="true"/>
-        <property key="QEI3" value="true"/>
-        <property key="QEI4" value="true"/>
-        <property key="RAMXECC" value="true"/>
-        <property key="RAMYECC" value="true"/>
-        <property key="SENT1" value="true"/>
-        <property key="SENT2" value="true"/>
-        <property key="SPI1" value="true"/>
-        <property key="SPI2" value="true"/>
-        <property key="SPI3" value="true"/>
-        <property key="SPI4" value="true"/>
-        <property key="SecureSegment.SegmentProgramming" value="FullChipProgramming"/>
-        <property key="TIMER1" value="true"/>
-        <property key="TIMER2" value="true"/>
-        <property key="TIMER3" value="true"/>
-        <property key="ToolFirmwareFilePath"
-                  value="Press to browse for a specific firmware version"/>
-        <property key="ToolFirmwareOption.UpdateOptions"
-                  value="ToolFirmwareOption.UseLatest"/>
-        <property key="ToolFirmwareToolPack"
-                  value="Press to select which tool pack to use"/>
-        <property key="UART1" value="true"/>
-        <property key="UART2" value="true"/>
-        <property key="UART3" value="true"/>
-        <property key="communication.activationmode" value="nohv"/>
-        <property key="communication.interface" value=""/>
-        <property key="communication.interface.jtag" value="2wire"/>
-        <property key="communication.speed" value="${communication.speed.default}"/>
-        <property key="debugoptions.debug-startup" value="Use system settings"/>
-        <property key="debugoptions.reset-behaviour" value="Use system settings"/>
-        <property key="debugoptions.simultaneous.debug" value="false"/>
-        <property key="debugoptions.useswbreakpoints" value="false"/>
-        <property key="event.recorder.debugger.behavior" value="Running"/>
-        <property key="event.recorder.enabled" value="false"/>
-        <property key="event.recorder.scvd.files" value=""/>
-        <property key="freeze.timers" value="false"/>
-        <property key="lastid" value=""/>
-        <property key="memories.aux" value="false"/>
-        <property key="memories.bootflash" value="true"/>
-        <property key="memories.configurationmemory" value="true"/>
-        <property key="memories.configurationmemory2" value="true"/>
-        <property key="memories.dataflash" value="true"/>
-        <property key="memories.eeprom" value="true"/>
-        <property key="memories.exclude.configurationmemory" value="true"/>
-        <property key="memories.flashdata" value="true"/>
-        <property key="memories.id" value="true"/>
-        <property key="memories.instruction.ram.ranges"
-                  value="${memories.instruction.ram.ranges}"/>
-        <property key="memories.programmemory" value="true"/>
-        <property key="memories.programmemory.ranges" value="800000-87ffff"/>
-        <property key="poweroptions.powerenable" value="false"/>
-        <property key="programmerToGoImageName" value="33A_Security_ptg"/>
-        <property key="programoptions.donoteraseauxmem" value="false"/>
-        <property key="programoptions.eraseb4program" value="true"/>
-        <property key="programoptions.ledbrightness" value="5"/>
-        <property key="programoptions.pgcconfig" value="pull down"/>
-        <property key="programoptions.pgcresistor.value" value="4.7"/>
-        <property key="programoptions.pgdconfig" value="pull down"/>
-        <property key="programoptions.pgdresistor.value" value="4.7"/>
-        <property key="programoptions.pgmentry.voltage" value="low"/>
-        <property key="programoptions.pgmspeed" value="Med"/>
-        <property key="programoptions.preservedataflash" value="false"/>
-        <property key="programoptions.preservedataflash.ranges"
-                  value="${memories.dataflash.default}"/>
-        <property key="programoptions.preserveeeprom" value="false"/>
-        <property key="programoptions.preserveeeprom.ranges" value=""/>
-        <property key="programoptions.preserveprogram.ranges" value=""/>
-        <property key="programoptions.preserveprogramrange" value="false"/>
-        <property key="programoptions.preserveuserid" value="false"/>
-        <property key="programoptions.program.otpconfig" value="false"/>
-        <property key="programoptions.programcalmem" value="false"/>
-        <property key="programoptions.programuserotp" value="false"/>
-        <property key="programoptions.smart.program" value="When debugging only"/>
-        <property key="programoptions.testmodeentrymethod" value="VDDFirst"/>
-        <property key="ptgProgramImage" value="true"/>
-        <property key="ptgSendImage" value="true"/>
-        <property key="toolpack.updateoptions"
-                  value="toolpack.updateoptions.uselatestoolpack"/>
-        <property key="toolpack.updateoptions.packversion" value="2.10.2360"/>
-        <property key="voltagevalue" value="3.25"/>
-      </pk4hybrid>
       <pkob4hybrid>
         <property key="ADC1" value="true"/>
         <property key="ADC2" value="true"/>
@@ -812,8 +605,6 @@
                   value="${memories.instruction.ram.ranges}"/>
         <property key="memories.programmemory" value="true"/>
         <property key="memories.programmemory.ranges" value="800000-87ffff"/>
-        <property key="programmerToGoFilePath"
-                  value="C:/MyWorkSpace/Projects/Secure Debug/dspic33ak-secure-debug/dspic33ak-secure-debug.X/debug/default/dspic33ak-secure-debug_ptg"/>
         <property key="programoptions.donoteraseauxmem" value="false"/>
         <property key="programoptions.eraseb4program" value="true"/>
         <property key="programoptions.pgmentry.voltage" value="low"/>
@@ -832,8 +623,8 @@
         <property key="programoptions.smart.program" value="When debugging only"/>
         <property key="programoptions.testmodeentrymethod" value="VDDFirst"/>
         <property key="toolpack.updateoptions"
-                  value="toolpack.updateoptions.uselatestoolpack"/>
-        <property key="toolpack.updateoptions.packversion" value="2.10.2360"/>
+                  value="toolpack.updateoptions.specifictoolpack"/>
+        <property key="toolpack.updateoptions.packversion" value="1.19.1503"/>
       </pkob4hybrid>
     </conf>
   </confs>
