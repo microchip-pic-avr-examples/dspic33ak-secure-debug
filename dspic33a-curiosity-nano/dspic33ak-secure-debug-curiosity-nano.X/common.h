@@ -58,7 +58,6 @@
 #define BKBUG_CLEAR_DATA                                                0xFFFFFF5FU
 
 #define FIRMWARE_REGION_START_ADDRESS                                   0x80E000U
-
 #ifdef	__cplusplus
 extern "C" {
 #endif

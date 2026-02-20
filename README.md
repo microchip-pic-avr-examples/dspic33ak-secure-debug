@@ -112,7 +112,6 @@ Follow the steps below to configure, build, and program the **IRT (Immutable Roo
 ### 3.3 Hardware Connections
 
 #### Curiosity Nano Board and PICkit 5 Debugger Setup
-
 For the dsPIC33A Curiosity Platform Development Board, directly connect the PICkit 5 debugger tool to the ICSP header (install the header pins if not already installed on the board). For the dsPIC33AK512MPS506 Curiosity Nano Evaluation Kit board, the PICkit 5 connection is not straightforward. Please refer to [PICKit5 Connections](dspic33a-curiosity-nano/PICKit5_Connections.md) for connection details.
 
 ---
@@ -295,7 +294,6 @@ If this argument is not specified, the script automatically uses the default PTG
 #### 5.6.2 Enter Authentication Mode
 
 When prompted:
-
 1. **Press Y or y + Enter** → Enters Authentication Mode
 2. **Any other input** → Transaction is cancelled and normal application execution resumes
 
