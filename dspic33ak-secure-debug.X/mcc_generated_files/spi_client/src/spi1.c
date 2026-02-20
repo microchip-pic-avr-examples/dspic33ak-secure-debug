@@ -205,7 +205,6 @@ void SPI1_Send(uint32_t data)
 
 void SPI1_SendBuffer(uint32_t* buffer, uint16_t length)
 {
-    printf("\r\nCALLED");
     for (uint16_t i = 0; i < length; i++) 
     {
         SPI1_Send(buffer[i]);
