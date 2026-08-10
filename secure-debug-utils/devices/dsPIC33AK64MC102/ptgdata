@@ -1,0 +1,203 @@
+######################## Device Info ########################
+devInf = DeviceInfo()
+devInf.deviceName = "dsPIC33AK64MC102"
+devInf.programmerType = "DSPIC33A"
+devInf.family = "32-bit DSCs (dsPIC33A)"
+devInf.subFamily = "UNKNOWN"
+devInf.useRowEraseIfVoltageIsLow = False
+devInf.voltageBelowWhichUseRowErase = 0
+devInf.Vpp = 3250
+devInf.deviceIDMask = 0xffffffff
+devInf.deviceID = 0x9d10
+memTypeInfo = []
+memInf = MemInfo()
+memInf.type = "Pgm"
+memInf.exists = True
+memInf.startAddr = 0x800000
+memInf.endAddr = 0x80ffff
+memInf.rowSize = 0x1000
+memInf.rowEraseSize = 0x1000
+memInf.addrInc = 0x4
+memInf.widthProgram = 0x4
+memInf.mask = 0xffffffff
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "Cfg"
+memInf.exists = True
+memInf.startAddr = 0x7f3000
+memInf.endAddr = 0x7f4fff
+memInf.rowSize = 0x0
+memInf.rowEraseSize = 0x0
+memInf.addrInc = 0x4
+memInf.widthProgram = 0x4
+memInf.mask = 0xffffffff
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "BootFlash"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "EEData"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "UserID"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "Test"
+memInf.exists = True
+memInf.startAddr = 0x7f0000
+memInf.endAddr = 0x7f1fff
+memInf.rowSize = 0x1000
+memInf.rowEraseSize = 0x1000
+memInf.addrInc = 0x4
+memInf.widthProgram = 0x4
+memInf.mask = 0xffffffff
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "FileRegs"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "Periph"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "DataFlash"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "FlashData"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "Emulation"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "NMMR"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "InstructionRam"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "UserOTP"
+memInf.exists = True
+memInf.startAddr = 0x7f2c00
+memInf.endAddr = 0x7f2fff
+memInf.rowSize = 0x0
+memInf.rowEraseSize = 0x0
+memInf.addrInc = 0x4
+memInf.widthProgram = 0x4
+memInf.mask = 0xffffffff
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "FBoot"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "EDS"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "DevID"
+memInf.exists = True
+memInf.startAddr = 0x7c2000
+memInf.endAddr = 0x7c2003
+memInf.rowSize = 0x1
+memInf.rowEraseSize = 0x0
+memInf.addrInc = 0x1
+memInf.widthProgram = 0x1
+memInf.mask = 0x7fffffff
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "Calibration"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "DCI"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "DIA"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "RWW"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "OTPConfig"
+memInf.exists = False
+memTypeInfo.append(memInf)
+memInf = MemInfo()
+memInf.type = "UDID"
+memInf.exists = False
+memTypeInfo.append(memInf)
+devInf.setMemInfo(memTypeInfo)
+
+######################## Power Info ########################
+power = PowerInfo()
+power.shutDownSystem = False
+power.isToolPower = False
+power.useVPPfirst = False
+power.useLowVoltageProgramming = True
+power.useMaintainActivePower = False
+power.voltage = 3250
+
+######################## Tool Info ########################
+tool = ToolInfo()
+tool.speedLevel = 1
+tool.PGCResistance = 4700
+tool.PGDResistance = 4700
+tool.PGCPullDir = 2
+tool.PGDPullDir = 2
+tool.ICSPSelected = 0
+tool.communicationSpeed = 2000
+tool.communicationInterface = "SWD"
+tool.physicalActivation = "nohv"
+
+######################## Operation Info ########################
+o = Opinfo("read",0x0)
+t = Tinfo()
+t.start = 0x800000
+t.end = 0x80ffff
+t.type = "Pgm"
+t.mask = 0x0
+t.data = None
+o.addTI(t)
+t = Tinfo()
+t.start = 0x7f3000
+t.end = 0x7f4fff
+t.type = "Cfg"
+t.mask = 0x0
+t.data = None
+o.addTI(t)
+oi.append(o)
+
+######################## Operation Info ########################
+o = Opinfo("releasefromreset",0x0)
+oi.append(o)
+
+######################## Scripts ########################
+EnterTMOD_LV= b'\xb1\xb2\x00\x94\x01\x00\xb0\xa0\x01\x00\xb1\xa0\xe8\x03\xb4\xb2\xc2\x12\x8a\xa0\xf4\x01\xb0\xa0\xf4\x01\xb5\x24\x00\x00\x00\x00\xb4\x00\x10\x80\x00'
+ExitTMOD= b'\xb2\x03\xb1\x94\x01\x00\xa0\x0a\x00\x42'
+GetDeviceID= b'\x95\x13\x03\x80\xf0\x81\x13\x03\x1f\x00\x84\x13\x00\x24\x10\x83\x13\x03\x00\x00\xfe\x14\x13\x13\x80\xf0\x81\x13\x00\x24\x10\x83\x13\x03\x00\x00\xfe\x14'
+ReadProgmem= b'\x91\x00\x91\x01\x93\x01\x04\x00\x13\x03\x1f\x00\xa0\x13\x03\xc0\x00\xa4\x19\x00\x00\x16\x95\xad\x01\x16\xae'
+ReadProgmemWords= b'\x91\x00\x91\x01\x93\x01\x04\x00\x13\x03\x1f\x00\xa0\x13\x03\xc0\x00\xa4\x19\x00\x00\x16\x95\xad\x01\x16\xae'
+EraseChip= b'\x13\x03\x1f\x00\xa0\x13\x03\xc0\x00\xa4\x13\x03\x00\x00\xfe\x13\xe1\x04\x90\x8a\x13\xe1\x04\x90\x8e\x13\x00\x24\x89\x83\xa2\x13\x00\x24\x89\x83\x14\xa5\x00\x80\x00\x00\x00\x00\x00\x00\x00\x02'
+EraseProgmemRange= b'\x91\x00\x91\x01\xf5\x01\x00\x10\x13\x03\x1f\x00\xa0\x13\x03\xc0\x00\xa4\x13\x31\x04\x90\x8a\xad\x01\x19\x00\x02\x13\x59\x00\x03\x94\x13\x31\x04\x90\x8e\x13\x00\x24\x89\x83\xa2\x13\x00\x24\x89\x83\x14\xa5\x00\x80\x00\x00\x00\x00\x00\x00\x00\x02\x92\x00\x00\x10\x00\x00\xae'
+EraseTestmemRange= b'\x91\x00\x91\x01\xf5\x01\x00\x10\x13\x03\x1f\x00\xa0\x13\x03\xc0\x00\xa4\x13\x31\x04\x90\x8a\xad\x01\x19\x00\x02\x13\x59\x00\x03\x94\x13\x31\x04\x90\x8e\x13\x00\x24\x89\x83\xa2\x13\x00\x24\x89\x83\x14\xa5\x00\x80\x00\x00\x00\x00\x00\x00\x00\x02\x92\x00\x00\x10\x00\x00\xae'
+WriteProgmem= b'\x91\x00\x91\x01\x93\x01\x00\x02\x13\x03\x1f\x00\xa0\x13\x03\xc0\x00\xa4\x13\x21\x04\x90\x8a\x13\x03\x00\x01\x84\x13\x01\x03\x00\x00\xad\x01\xac\x80\x00\x15\xa4\x13\x00\x24\x89\x83\xa2\x13\x00\x24\x89\x83\x14\xa5\x00\x80\x00\x00\x00\x00\x00\x00\x00\x02\x13\x95\x01\x03\x94\x19\x00\x02\x13\x59\x00\x03\x94\x13\x13\xc0\x00\x80\x13\x21\x04\x90\x8e\x13\x91\x44\x00\x00\x13\x01\x03\x00\x00\x92\x00\x00\x02\x00\x00\xae\x13\x00\x24\x89\x83\xa2\x13\x00\x24\x89\x83\x14\xa5\x00\x80\x00\x00\x00\x00\x00\x00\x00\x02'
+WriteProgmemWords= b'\x91\x00\x91\x01\x93\x01\x10\x00\x13\x03\x1f\x00\xa0\x13\x03\xc0\x00\xa4\x13\x11\x04\x90\x8a\xad\x01\x19\x00\x02\x13\x59\x00\x03\x94\x13\x23\xc0\x00\x80\xac\x04\x00\x15\xa4\x13\x11\x04\x90\x8e\x13\x00\x24\x89\x83\xa2\x13\x00\x24\x89\x83\x14\xa5\x00\x80\x00\x00\x00\x00\x00\x00\x00\x02\x92\x00\x10\x00\x00\x00\xae'
+ReadConfigmem= b'\x91\x00\x91\x01\x93\x01\x04\x00\x13\x03\x1f\x00\xa0\x13\x03\xc0\x00\xa4\x19\x00\x00\x16\x95\xad\x01\x16\xae'
+SetSpeedFromDevice= b'\xec\xc8\x00\x00\x00'
+GetVersionDE= b'\x95\x21\x02\x00\x00\x00\x00\x00\x04\x00'
+ReadRAM= b'\x91\x00\x91\x01\x95\x24\x00\x01'
+WriteRAM= b'\x91\x00\x91\x01\x26\x00\x01'
+ReadProgmemDE= b'\x91\x00\x91\x01\x64\x00\x04\x64\x01\x04\x25\x08\xfe\x7b\x00\x04\x00\x00\x00\x25\x0c\xfe\x7b\x00\x04\x00\x00\x00\x21\x05\x00\x00\x00\x00\x00\x04\x00\x2c\x01'
+WriteProgmemDE= b'\x91\x00\x91\x01\x64\x00\x04\x64\x01\x04\x25\x08\xfe\x7b\x00\x04\x00\x00\x00\x25\x0c\xfe\x7b\x00\x04\x00\x00\x00\x23\x00\xfe\x7b\x00\x04\x00\x00\x00\xa8\x00\x00\x00\x00\x21\x06\x00\x00\x00\x00\x00\x04\x00\xaa\xaa\x55\x00\x00\xff\xff\x00\x00\x93\x01\x10\x00\x90\x02\x10\x00\x00\x00\xad\x01\x22\x02\xa0\xe8\x03\xae'
+
