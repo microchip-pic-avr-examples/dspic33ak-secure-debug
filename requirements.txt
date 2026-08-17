@@ -1,0 +1,5 @@
+libusb-package
+lxml
+pyusb
+cryptography
+argparse
