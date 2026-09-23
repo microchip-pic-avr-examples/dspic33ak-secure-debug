@@ -1,21 +1,21 @@
 /*
-? [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
-    Subject to your compliance with these terms, you may use Microchip 
-    software and any derivatives exclusively with Microchip products. 
-    You are responsible for complying with 3rd party license terms  
-    applicable to your use of 3rd party software (including open source  
-    software) that may accompany Microchip software. SOFTWARE IS ?AS IS.? 
-    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS 
-    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,  
-    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT 
-    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE, 
-    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY 
-    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF 
-    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE 
-    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP?S 
-    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT 
-    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR 
+    Subject to your compliance with these terms, you may use Microchip
+    software and any derivatives exclusively with Microchip products.
+    You are responsible for complying with 3rd party license terms
+    applicable to your use of 3rd party software (including open source
+    software) that may accompany Microchip software. SOFTWARE IS "AS IS."
+    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS
+    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,
+    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT
+    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE,
+    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY
+    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF
+    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE
+    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP'S
+    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT
+    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR
     THIS SOFTWARE.
  */
 
@@ -28,75 +28,75 @@
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! WARNING !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 #warning "TO ENABLE THE SECURE DEBUG FEATURE, UNCOMMENT THE FOLLOWING LINE IN config_bits.c: #pragma config FWPUCB_WPUCB = 0x5B9B12E4. ONCE THE DEVICE IS PROGRAMMED AND RUN WITH THIS CONFIGURATION ENABLED, DIRECT PROGRAMMING ACCESS TO THE BOARD WILL BE PERMANENTLY DISABLED AND CANNOT BE REVERSED.REFER TO THE README.MD INCLUDED WITH THIS PROJECT FOR IMPORTANT DETAILS BEFORE PROCEEDING."
 
-#include <stdio.h>
-#include <stdlib.h>
-#include "irt/irt.h"
 #include "common.h"
-#include "mcc_generated_files/system/pins.h"
-
-#define MAX_ITERATIONS 6553500U
-
-
-void Demo_Application(void);
-
-/**
- * @brief Main entry point for the secure debug application.
- * @details This function serves as the primary entry point that orchestrates the secure debug authentication sequence:
- *          1. Calls IRT_Main() which executes in IRT protected memory (IRT_REGION_MEMORY_ADDRESS)
- *             to perform debug authentication, rate limiting, and BKBUG management
- *          2. On successful authentication, IRT_Main() grants debug access, sets the DONE bit
- *             to lock the IRT partition, and returns STATUS_SUCCESS
- *          3. Transfers control to Demo_Application() which executes in non-IRT firmware region
- *             (FIRMWARE_REGION_START_ADDRESS)
- *
- *          The IRT_Main() function returns after setting DONE bit rather than jumping directly
- *          to the application. This main() function handles the sequential flow: debug authentication
- *          first, then application execution.
- *
- * @return int Returns EXIT_SUCCESS after Demo_Application() returns (which never happens due to
- *             infinite loop in Demo_Application).
- *
- * @note IRT_Main() is placed at IRT_REGION_MEMORY_ADDRESS (0x80A000), not main().
- * @note Demo_Application() is placed at FIRMWARE_REGION_START_ADDRESS (0x80E000).
- * @note DONE bit set by IRT_Main() locks the IRT partition before application starts.
- *
- * @see IRT_Main()
- * @see Demo_Application()
- */
-int main(void) {
-    /* IRT_Main handles authentication, sets DONE bit, and returns STATUS_SUCCESS */
-    (void)IRT_Main();
-    /* Transfer control to application firmware in non-IRT region */
-    Demo_Application();
-    /* Should never reach here - Demo_Application() contains infinite loop */
-    return (EXIT_SUCCESS);
-}
+/* cppcheck-suppress misra-c2012-21.6 */
+/* coverity[misra_c_2012_rule_21_6_violation] */
+/* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
+#include <stdio.h>
+/* PRQA S 5124 -- */
+#include <stdlib.h>
+#include <stdint.h>
+#include "irt/irt.h"
+#include "mcc_generated_files/timer/tmr1.h"
+#include "mcc_generated_files/uart/uart1.h"
 
 /**
- * @brief Application entry point for non-IRT region firmware.
- * @details Executes after IRT authentication completes. Displays IRTCTRL register status,
- *          function address, and continuously toggles LED with periodic status output.
- *          Located at FIRMWARE_REGION_START_ADDRESS (0x80E000) to ensure proper separation
- *          from IRT protected region.
- * @return void Never returns due to infinite loop.
- * @note This function must be placed at FIRMWARE_REGION_START_ADDRESS using address attribute.
+ * @brief IRT region entry point and execution flow coordinator.
+ * @details Executes secure debug authentication, locks IRT partition, and transfers control
+ *          to demo application.
+ *
+ *          Execution flow:
+ *          1. Execute IRT_Secure_Debug_App() for authentication
+ *          2. Stop IRT peripherals (TMR1, UART1)
+ *          3. Relocate IVT to application region
+ *          4. Set DONE bit to mark IRT execution complete
+ *          5. Jump to application - hardware sets PLCK=1, locking IRT partition
+ *
+ * @return int Never returns - application contains infinite loop.
+ *
+ * @note DONE bit must be set BEFORE jumping to application.
+ * @note All IRT peripherals must be stopped before DONE bit.
+ * @note PLCK=1 permanently locks IRT partition read-only.
  */
-void __attribute__((space(prog), address(FIRMWARE_REGION_START_ADDRESS))) Demo_Application(void)
+int main(void)
 {
-    /*
-     * This is a non-IRT region, ensuring:
-     * 1. Instruction fetch occurs from user program flash outside IRT region
-     * 2. IRT partition is locked (DONE bit set) before application executes
-     * 3. Proper 32+ byte separation between IRT end and application start
-     */
-    (void) printf("\r\n IRTCTRL = 0x%X", (unsigned int) IRTCTRL);
-    (void) printf("\r\n\r\n In %s FUNCTION @ 0x%08X", __FUNCTION__, (unsigned int) Demo_Application);
-    (void) printf("\r\n Application started in non-IRT region");
-    while (1) {
-        for (uint32_t i = 0U; i < MAX_ITERATIONS; i++) {
-            //Just the delay to toggle LED
-        }
-        (void) printf("*");
-        LED_Toggle();
-    }
+    /* Execute secure debug authentication */
+    (void) IRT_Secure_Debug_App();
+    (void) printf("\r\n[IRT] Jumping to application at 0x%08X...", (unsigned int)APPLICATION_START_ADDRESS);
+
+    /* Stop all IRT peripherals before DONE bit
+     * Prevents crash when interrupt fires after IRT lock */
+    TMR1_Stop();
+    UART1_Deinitialize();
+
+    /* Relocate IVT to application region */
+    /* MISRA Deviation: Rule 11.6 - Cast required for hardware IVT register */
+    __builtin_setIVTBASE((void *)(uintptr_t)APPLICATION_IVT_BASE_ADDRESS);
+
+    /* NOPs ensure IVT relocation completes */
+    asm("nop");
+    asm("nop");
+    asm("nop");
+    asm("nop");
+
+    /* Set DONE bit - marks IRT execution complete
+     * Hardware sets PLCK=1 when first instruction outside IRT is fetched
+     * After PLCK=1: IRT partition permanently locked read-only */
+    IRTCTRLbits.DONE = 1;
+
+    /* NOPs ensure DONE bit propagates through CPU pipeline */
+    asm("nop");
+    asm("nop");
+    asm("nop");
+    asm("nop");
+
+    /* Jump to application - one-way transfer, never returns */
+    typedef void (*AppEntryPoint_t)(void);
+    /* MISRA Deviation: Rule 11.6 - Cast required for function pointer */
+    AppEntryPoint_t appEntry = (AppEntryPoint_t)(uintptr_t)APPLICATION_START_ADDRESS;
+    appEntry();
+
+    /* Unreachable - application never returns */
+    while(1);
+    return (EXIT_SUCCESS);
 }

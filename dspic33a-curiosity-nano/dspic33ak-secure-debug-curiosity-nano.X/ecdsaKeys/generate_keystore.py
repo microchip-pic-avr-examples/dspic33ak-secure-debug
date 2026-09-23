@@ -18,7 +18,7 @@ RED = '\033[41m'
 RESET = '\033[0m'
 
 generated_keystore_description = """
-/* 
+/*
 ********************************************************************************
 *        !!THIS FILE IS AUTO GENERATED AND SHOULD NOT BE MANUALLY EDITED!!     *
 *                                                                              *
@@ -26,9 +26,9 @@ generated_keystore_description = """
 * README.md located at the root of this demo.                                  *
 ********************************************************************************
 
-File auto-generated based on the parameters contained in keystore.json. 
-Contains the public key used for verifying the authenticity and integrity of the 
-signature used to sign the application code. 
+File auto-generated based on the parameters contained in keystore.json.
+Contains the public key used for verifying the authenticity and integrity of the
+signature used to sign the application code.
  */
 """
 define_includes = "#define KEY_ADDRESS 0x80D000ul"

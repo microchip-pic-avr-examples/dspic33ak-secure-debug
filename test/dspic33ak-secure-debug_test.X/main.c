@@ -6,14 +6,22 @@
 
 #include <stdio.h>
 #include <stdbool.h>
+#include <xc.h>
+#include "common.h"
 #include "framework/test_framework.h"
 #include "mcc_generated_files/system/system.h"
+#include "irt/irt.h"
+#include "mcc_generated_files/timer/tmr1.h"
+#include "mcc_generated_files/uart/uart1.h"
 
 // External test suite declarations
 extern const TEST_SUITE rng_test_suite;
 extern const TEST_SUITE hash_test_suite;
 extern const TEST_SUITE rate_limit_test_suite;
+extern const TEST_SUITE rate_limit_storage_test_suite;
 extern const TEST_SUITE timer_test_suite;
+extern const TEST_SUITE nvm_test_suite;
+extern const TEST_SUITE irt_reserved_test_suite;
 
 // Configuration for test execution
 typedef struct {
@@ -84,35 +92,44 @@ static TEST_RESULT run_filtered_suite(const TEST_SUITE *suite) {
 
     TEST_SUITE_END();
 
+    printf("\r\n[DEBUG] Suite complete\r\n");
+    fflush(stdout);
+
     return TEST_PASS;
 }
+
 
 /**
  * @brief Main test runner
  */
 int main(void) {
     SYSTEM_Initialize();
+
+    printf("\r\n[MAIN] Running test suites\r\n\r\n");
+
     // Initialize test framework
     TEST_INIT();
 
     // Print configuration
     print_test_config();
 
-    // Run test suites
+    // Run test suites (excluding hardware protection tests)
     if (test_config.run_all_suites) {
+        run_filtered_suite(&nvm_test_suite);
         run_filtered_suite(&rng_test_suite);
         run_filtered_suite(&hash_test_suite);
-        run_filtered_suite(&rate_limit_test_suite);
         run_filtered_suite(&timer_test_suite);
+        run_filtered_suite(&rate_limit_test_suite);
+        run_filtered_suite(&rate_limit_storage_test_suite);
     }
+
+    printf("\r\n[DEBUG] Back in main(), about to print summary\r\n");
 
     // Print summary
     TEST_SUMMARY();
 
-    // Halt execution after tests complete (run only once)
-    while (1) {
-        // Tests completed - halt here
-    }
+    // Halt execution
+    while (1);
 
-    return (g_test_stats.failed == 0) ? 0 : 1;
+    return 0;
 }

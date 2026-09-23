@@ -1,5 +1,5 @@
 /*
- © [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
     Subject to your compliance with these terms, you may use Microchip
     software and any derivatives exclusively with Microchip products.
@@ -26,7 +26,11 @@
  *          for the Interactive mode (IRT) system.
  */
 
-#include <stdio.h>
+/* cppcheck-suppress misra-c2012-21.6 */
+/* coverity[misra_c_2012_rule_21_6_violation] */
+/* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
+#include <stdio.h>  /* Deviation: Debug/development logging only */
+/* PRQA S 5124 -- */
 #include <string.h>
 #include "error_codes.h"
 
@@ -65,15 +69,16 @@ static const char* error_messages[] = {
     "Debug access already enabled",
 
 
-    /* Memory & Storage Errors (0x12 - 0x16) */
+    /* Memory & Storage Errors (0x12 - 0x17) */
     "Non-volatile memory (NVM) erase operation failed",
     "Non-volatile memory (NVM) write operation failed",
     "NVM read operation failed",
     "Keystore access failed",
     "Buffer overflow detected",
+    "NVM operation verification failed - readback mismatch",
 
 
-    /* Parameter Validation Errors (0x17 - 0x1B) */
+    /* Parameter Validation Errors (0x18 - 0x1C) */
     "NULL pointer passed as argument",
     "Invalid parameter value",
     "Parameter out of valid range",
@@ -81,7 +86,7 @@ static const char* error_messages[] = {
     "Length exceeds maximum allowed",
 
 
-    /* IRT System Errors (0x1C - 0x20) */
+    /* IRT System Errors (0x1D - 0x21) */
     "IRT not in IACT (Interactive mode) state",
     "BKBUG clear operation failed",
     "BKBUG set operation failed",
@@ -89,7 +94,7 @@ static const char* error_messages[] = {
     "Power initialization failed",
 
 
-    /* Timeout & Resource Errors (0x21 - 0x23) */
+    /* Timeout & Resource Errors (0x22 - 0x24) */
     "Operation timeout exceeded",
     "Resource temporarily unavailable",
     "Watchdog timer triggered",
@@ -129,15 +134,16 @@ static const char* error_names[] = {
     "STATUS_ERROR_DEBUG_ALREADY_ENABLED",
 
 
-    /* Memory Errors (0x12 - 0x16) */
+    /* Memory Errors (0x12 - 0x17) */
     "STATUS_ERROR_NVM_ERASE_FAILED",
     "STATUS_ERROR_NVM_WRITE_FAILED",
     "STATUS_ERROR_NVM_READ_FAILED",
     "STATUS_ERROR_KEYSTORE_ACCESS_FAILED",
     "STATUS_ERROR_BUFFER_OVERFLOW",
+    "STATUS_ERROR_NVM_VERIFY_FAILED",
 
 
-    /* Param Errors (0x17 - 0x1B) */
+    /* Param Errors (0x18 - 0x1C) */
     "STATUS_ERROR_NULL_POINTER",
     "STATUS_ERROR_INVALID_PARAMETER",
     "STATUS_ERROR_PARAM_OUT_OF_RANGE",
@@ -145,7 +151,7 @@ static const char* error_names[] = {
     "STATUS_ERROR_LENGTH_EXCEEDS_MAX",
 
 
-    /* IRT Errors (0x1C - 0x20) */
+    /* IRT Errors (0x1D - 0x21) */
     "STATUS_ERROR_NOT_IN_IACT_MODE",
     "STATUS_ERROR_BKBUG_CLEAR_FAILED",
     "STATUS_ERROR_BKBUG_SET_FAILED",
@@ -153,7 +159,7 @@ static const char* error_names[] = {
     "STATUS_ERROR_POWER_INIT_FAILED",
 
 
-    /* Timeout Errors (0x21 - 0x23) */
+    /* Timeout Errors (0x22 - 0x24) */
     "STATUS_ERROR_TIMEOUT",
     "STATUS_ERROR_RESOURCE_BUSY",
     "STATUS_ERROR_WATCHDOG_TIMEOUT"
@@ -206,28 +212,6 @@ const char* Status_GetErrorName(Status_E status)
     else {
         return "UNKNOWN_STATUS";
     }
-}
-
-/**
- * @brief Log error with file, line, and function information.
- * @param (const char*) file Source filename where error occurred.
- * @param (uint16_t) line Line number where error occurred.
- * @param (const char*) function Function name where error occurred.
- * @param (Status_E) status Status code to log.
- * @return (Status_E) The status code passed in (for chaining).
- */
-Status_E Status_LogError(const char* file, uint16_t line,
-                         const char* function, Status_E status)
-{
-    if (IS_ERROR(status)) {
-        (void)printf("\r\n[ERROR] %s (0x%02X) @ %s:%u in %s()",
-               Status_GetErrorName(status),
-               status,
-               file,
-               line,
-               function);
-    }
-    return status;
 }
 
 /**

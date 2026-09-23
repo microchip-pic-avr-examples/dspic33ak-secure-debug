@@ -13,7 +13,7 @@
 */
 
 /*
-© [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
     Subject to your compliance with these terms, you may use Microchip 
     software and any derivatives exclusively with Microchip products. 
@@ -194,7 +194,10 @@ void SPI1_Send(uint32_t data)
     asm volatile("REPEAT #0xF \n NOP");
     SPI1BUF = data;
     asm volatile("REPEAT #0x7F \n NOP");
-    while ((0 == SPI1STATbits.SPITBE) || (0 == SPI1STATbits.SRMT));
+    while ((0 == SPI1STATbits.SPITBE) || (0 == SPI1STATbits.SRMT))
+    {
+        /* Wait for SPI transmit buffer empty and shift register empty */
+    }
     /************************************/
     asm volatile("REPEAT #0x7F \n NOP"); // Wait to make sure that the data has been completely sent from the buffer
     SPI1CON1bits.ON = 0;

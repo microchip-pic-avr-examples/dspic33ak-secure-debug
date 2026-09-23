@@ -222,6 +222,9 @@
         <itemPath>tests/test_rate_limiting.c</itemPath>
         <itemPath>tests/test_rng.c</itemPath>
         <itemPath>tests/test_timer_manager.c</itemPath>
+        <itemPath>tests/test_nvm.c</itemPath>
+        <itemPath>tests/test_rate_limiting_storage.c</itemPath>
+        <itemPath>tests/test_rate_limit_protection.c</itemPath>
       </logicalFolder>
       <logicalFolder name="timer_manager"
                      displayName="timer_manager"
@@ -246,6 +249,7 @@
     <Elem>../../common/utils/error_codes</Elem>
     <Elem>../../common/utils/nvm</Elem>
     <Elem>../../common/utils/read_public_key</Elem>
+    <Elem>../../dspic33ak256mps306/dspic33ak-secure-debug.X/irt</Elem>
   </sourceRootList>
   <projectmakefile>Makefile</projectmakefile>
   <confs>
@@ -255,7 +259,7 @@
         <targetDevice>dsPIC33AK256MPS306</targetDevice>
         <targetHeader></targetHeader>
         <targetPluginBoard></targetPluginBoard>
-        <platformTool>noID</platformTool>
+        <platformTool>pkob4hybrid</platformTool>
         <languageToolchain>XCDSC</languageToolchain>
         <languageToolchainVersion>3.31.00</languageToolchainVersion>
         <platform>3</platform>
@@ -810,6 +814,8 @@
                   value="${memories.instruction.ram.ranges}"/>
         <property key="memories.programmemory" value="true"/>
         <property key="memories.programmemory.ranges" value="800000-83ffff"/>
+        <property key="programmerToGoFilePath"
+                  value="C:/MyWorkSpace/Projects/Secure_Debug/dspic33ak-secure-debug/test/dspic33ak-secure-debug_test.X/debug/default/dspic33ak-secure-debug_test_ptg"/>
         <property key="programoptions.donoteraseauxmem" value="false"/>
         <property key="programoptions.eraseb4program" value="true"/>
         <property key="programoptions.pgmentry.voltage" value="high"/>
