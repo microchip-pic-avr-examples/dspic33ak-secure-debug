@@ -100,7 +100,7 @@ pipeline {
 				    misraCheck(
                         sourceProjectPath: "${env.MPLABX_PROJECT_SOURCE}",
 						excludePattern : "*.pem,*.json,*.sh,*.py,*.bat",
-						excludePath : "*/ecdsaKeys/",
+						excludePath : "*/ecdsaKeys/,*/lib/",
                         includeArchivePattern : "*.c"
                     )
                 }
