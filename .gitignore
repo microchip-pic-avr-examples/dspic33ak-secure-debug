@@ -55,4 +55,6 @@ Makefile-genesis.properties
 
 *.pem
 dspic33ak256mps306/dspic33ak-secure-debug.X/ecdsaKeys/keystore/keystore.json
-dspic33a curiosity nano/dspic33ak-secure-debug-curiosity-nano.X/ecdsaKeys/keystore/keystore.json
+dspic33a-curiosity-nano/dspic33ak-secure-debug-curiosity-nano.X/ecdsaKeys/keystore/keystore.json
+dspic33ak512mps512/dspic33ak-secure-debug.X/ecdsaKeys/keystore/keystore.json
+
