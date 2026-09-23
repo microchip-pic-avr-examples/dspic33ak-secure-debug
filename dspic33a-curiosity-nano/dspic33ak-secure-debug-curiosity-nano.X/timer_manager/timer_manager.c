@@ -1,5 +1,5 @@
 /*
-© [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
     Subject to your compliance with these terms, you may use Microchip
     software and any derivatives exclusively with Microchip products.
@@ -12,7 +12,7 @@
     WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE,
     INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY
     KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF
-    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OF THE DAMAGES ARE
+    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE
     FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP'S
     TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT
     EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR
@@ -28,10 +28,16 @@
  */
 
 // Section: Included Files
-#include <stdio.h>
+/* cppcheck-suppress misra-c2012-21.6 */
+/* coverity[misra_c_2012_rule_21_6_violation] */
+/* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
+#include <stdio.h>  /* Deviation: Debug/development logging only */
+/* PRQA S 5124 -- */
 #include <stdbool.h>
 #include "timer_manager.h"
 #include "../mcc_generated_files/timer/tmr1.h"
+#include "common/utils/debug_log.h"
+#include "common/utils/common_strings.h"
 
 // Section: Data Type Definitions
 
@@ -67,7 +73,7 @@ Status_E TimerManager_Initialize(void)
         return STATUS_SUCCESS;
     }
 
-    (void)printf("\r\n[INFO] Initializing timer manager...");
+    LOG_DEBUG("Timer mgr init");
 
     tmr1State.elapsedSeconds = 0;
     tmr1State.isRunning = false;
@@ -82,7 +88,6 @@ Status_E TimerManager_Initialize(void)
     delayState.callback = NULL;
 
     isInitialized = 1;
-    (void)printf("\r\n[INFO] Timer manager initialized successfully.");
 
     return STATUS_SUCCESS;
 }
@@ -91,7 +96,7 @@ Status_E TimerManager_Start(TIMER_TYPE timerType)
 {
     if (!isInitialized)
     {
-        (void)printf("\r\n[ERROR] Timer manager not initialized");
+        LOG_ERROR("Timer mgr not init");
         return STATUS_ERROR_INVALID_PARAMETER;
     }
 
@@ -103,7 +108,7 @@ Status_E TimerManager_Start(TIMER_TYPE timerType)
                 tmr1State.elapsedSeconds = 0;
                 tmr1State.isRunning = true;
                 TMR1_Start();
-                (void)printf("\r\n[INFO] TMR1 started for timeout tracking.");
+                LOG_DEBUG("TMR1 started");
             }
             return STATUS_SUCCESS;
 
@@ -114,7 +119,7 @@ Status_E TimerManager_Start(TIMER_TYPE timerType)
                 spiState.isRunning = true;
                 if (!tmr1State.isRunning) {
                     TMR1_Start();
-                    (void)printf("\r\n[INFO] TMR1 started (required for SPI timeout).");
+                    LOG_DEBUG("TMR1 started (SPI)");
                 }
             }
             return STATUS_SUCCESS;
@@ -126,13 +131,13 @@ Status_E TimerManager_Start(TIMER_TYPE timerType)
                 delayState.isRunning = true;
                 if (!tmr1State.isRunning) {
                     TMR1_Start();
-                    (void)printf("\r\n[INFO] TMR1 started (required for delay timer).");
+                    LOG_DEBUG("TMR1 started (delay)");
                 }
             }
             return STATUS_SUCCESS;
 
         default:
-            (void)printf("\r\n[ERROR] Unknown timer type: %d", timerType);
+            LOG_ERROR("Unknown timer type: " FMT_INT, timerType);
             return STATUS_ERROR_INVALID_PARAMETER;
     }
 }
@@ -141,7 +146,7 @@ Status_E TimerManager_Stop(TIMER_TYPE timerType)
 {
     if (!isInitialized)
     {
-        (void)printf("\r\n[ERROR] Timer manager not initialized");
+        LOG_ERROR("Timer mgr not init");
         return STATUS_ERROR_INVALID_PARAMETER;
     }
 

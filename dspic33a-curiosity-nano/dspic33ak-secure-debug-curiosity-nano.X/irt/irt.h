@@ -1,21 +1,21 @@
 /*
-� [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
-    Subject to your compliance with these terms, you may use Microchip 
-    software and any derivatives exclusively with Microchip products. 
-    You are responsible for complying with 3rd party license terms  
-    applicable to your use of 3rd party software (including open source  
-    software) that may accompany Microchip software. SOFTWARE IS ?AS IS.? 
-    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS 
-    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,  
-    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT 
-    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE, 
-    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY 
-    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF 
-    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE 
-    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP?S 
-    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT 
-    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR 
+    Subject to your compliance with these terms, you may use Microchip
+    software and any derivatives exclusively with Microchip products.
+    You are responsible for complying with 3rd party license terms
+    applicable to your use of 3rd party software (including open source
+    software) that may accompany Microchip software. SOFTWARE IS "AS IS."
+    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS
+    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,
+    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT
+    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE,
+    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY
+    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF
+    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE
+    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP'S
+    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT
+    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR
     THIS SOFTWARE.
 */
 
@@ -40,28 +40,39 @@ extern "C" {
 // Section: Interface Functions
 
 /**
- * @brief Main Interactive Mode (IRT) initialization and authentication entry point.
- * @details Initializes system peripherals, validates IACT mode, generates random challenge,
- *          computes SHA-384 hash, verifies ECDSA P-384 signature from master,
- *          and grants debug access on successful authentication. Executes in secure
- *          program memory region (IRT_REGION_MEMORY_ADDRESS).
+ * @brief Secure debug authentication application running in IRT region.
+ * @details Implements the complete secure debug authentication flow: validates IACT mode,
+ *          generates random challenge, computes SHA-384 hash, verifies ECDSA P-384 signature,
+ *          implements rate limiting for brute-force protection, and grants debug access
+ *          (BKBUG bit) upon successful authentication. Executes in IRT protected region.
  *
- * @return Status_E authentication and initialization result:
+ *          Authentication Flow:
+ *          1. Check IACT mode and initialize peripherals
+ *          2. Generate 260-byte random challenge using TRNG (256-byte random + 4-byte device ID)
+ *          3. Compute SHA-384 hash of challenge
+ *          4. Transmit hash to debugger via SPI
+ *          5. Receive signed response from debugger
+ *          6. Verify ECDSA P-384 signature using stored public key
+ *          7. Check rate limiting (max 3 failed attempts, 20s lockout)
+ *          8. Grant/deny debug access based on verification result
+ *
+ * @return Status_E authentication result:
  *         - STATUS_SUCCESS: Authentication successful, debug access granted.
  *         - STATUS_ERROR_NOT_IN_IACT_MODE: IACT bit not set, not in interactive mode.
- *         - STATUS_ERROR_POWER_INIT_FAILED: Power initialization failed.
  *         - STATUS_ERROR_RNG_FAILED: Random number generation failed.
- *         - STATUS_ERROR_HASH_*_FAILED: Hash operation failed (init/update/final).
- *         - STATUS_ERROR_TIMEOUT: SPI or NVM operation timed out.
+ *         - STATUS_ERROR_HASH_*_FAILED: Hash operation failed.
  *         - STATUS_ERROR_SIGNATURE_VERIFY_FAILED: Signature verification failed.
- *         - STATUS_ERROR_KEYSTORE_ACCESS_FAILED: Public key read failed.
- *         - STATUS_ERROR_BKBUG_CLEAR_FAILED: Debug bit clear operation failed.
- *         Other error codes from dependent functions.
+ *         - STATUS_ERROR_RATE_LIMIT_EXCEEDED: Too many failed attempts, locked out.
+ *         Other error codes from dependent modules.
  *
- * @note Entry point for IRT region execution. Must not be called from normal program flow.
- *       Placement: __attribute__((space(prog), address(IRT_REGION_MEMORY_ADDRESS))).
+ * @note Called from main() at device reset. Runs in IRT region at IRT_MAIN_FUNCTION_ADDRESS.
+ * @note Rate limiting: 3 failed attempts trigger 20-second lockout, state persists in flash across resets.
+ * @note SPI timeout is 10 seconds per authentication attempt.
+ * @see main()
+ * @see IRT_SetBKBUG()
+ * @see IRT_ClearBKBUG()
  */
-Status_E IRT_Main(void);
+Status_E IRT_Secure_Debug_App(void);
 
 /**
  * @brief Sets Background Debug Enable (BKBUG) bit in FICD register.
@@ -93,7 +104,7 @@ Status_E IRT_ClearBKBUG(void);
  * @brief Prints system status and program memory registers for debugging.
  * @details Outputs build date/time stamp, PR0ST (program memory start),
  *          PR0END (program memory end), and IRTCTRL register values
- *          to console. Called at start of IRT_Main to log initialization state.
+ *          to console. Called at start of IRT_Secure_Debug_App to log initialization state.
  *
  * @return void No return value. Status information sent to printf (typically UART).
  *

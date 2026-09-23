@@ -1,19 +1,19 @@
 /*
-� [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
     Subject to your compliance with these terms, you may use Microchip 
-    software and any derivatives exclusively with Microchip products. 
-    You are responsible for complying with 3rd party license terms  
-    applicable to your use of 3rd party software (including open source  
-    software) that may accompany Microchip software. SOFTWARE IS ?AS IS.? 
-    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS 
-    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,  
-    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT 
-    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE, 
-    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY 
-    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF 
-    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE 
-    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP?S 
+    software and any derivatives exclusively with Microchip products.
+    You are responsible for complying with 3rd party license terms
+    applicable to your use of 3rd party software (including open source
+    software) that may accompany Microchip software. SOFTWARE IS "AS IS."
+    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS
+    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,
+    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT
+    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE,
+    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY
+    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF
+    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE
+    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP'S
     TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT 
     EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR 
     THIS SOFTWARE.
@@ -33,16 +33,17 @@
 // Section: Interface Functions
 
 /**
- * @brief Erases one page of NVM flash memory with timeout protection.
+ * @brief Erases one page of NVM flash memory with verification.
  * @details Configures NVM controller for page erase mode, sets target address,
- *          initiates erase, and monitors WR bit with timeout counter.
- *          Protects against infinite wait if controller malfunctions.
+ *          initiates erase, waits for completion, checks hardware error flags,
+ *          and performs readback verification to ensure erase succeeded.
  *
  * @param[in] address Physical address of NVM page to erase (uint32_t).
  *
  * @return Status_E result:
  *         - STATUS_SUCCESS: Page erased successfully and verified.
- *         - STATUS_ERROR_NVM_ERASE_FAILED: WREN bit cleared unexpectedly after erase.
+ *         - STATUS_ERROR_NVM_ERASE_FAILED: Hardware error flag set or WREN cleared.
+ *         - STATUS_ERROR_NVM_VERIFY_FAILED: Readback verification failed.
  */
 Status_E NVM_PageErase(uint32_t address) {
     Status_E nvmReturnStatus = STATUS_SUCCESS;
@@ -55,18 +56,32 @@ Status_E NVM_PageErase(uint32_t address) {
         //Wait till the write operaiton is over
     }
 
+    // Check hardware error flag
+    if (NVMCONbits.WRERR != 0U) {
+        return STATUS_ERROR_NVM_ERASE_FAILED;
+    }
+
     if (NVMCONbits.WREN == 0) {
         nvmReturnStatus=STATUS_ERROR_NVM_ERASE_FAILED;
+    }
+
+    // Readback verification - erased memory should read 0xFFFFFFFF
+    if (nvmReturnStatus == STATUS_SUCCESS) {
+        uint32_t readback = *(volatile uint32_t*)address;
+        if (readback != 0xFFFFFFFFU) {
+            nvmReturnStatus = STATUS_ERROR_NVM_VERIFY_FAILED;
+        }
     }
 
     return nvmReturnStatus;
 }
 
 /**
- * @brief Writes 128 bits (4 x 32-bit words) to NVM flash with timeout protection.
+ * @brief Writes 128 bits (4 x 32-bit words) to NVM flash with verification.
  * @details Loads four 32-bit words into NVMDATA0-NVMDATA3, configures NVM for
- *          word write mode (0x4001), sets address, initiates write, and waits
- *          for completion with timeout counter.
+ *          word write mode (0x4001), sets address, initiates write, waits for
+ *          completion, checks hardware error flags, and performs readback
+ *          verification to ensure write succeeded.
  *
  * @param[in] address Destination NVM address for 128-bit write (uint32_t).
  * @param[in] data1 First 32-bit word (MSB) to write (uint32_t).
@@ -76,7 +91,8 @@ Status_E NVM_PageErase(uint32_t address) {
  *
  * @return Status_E result:
  *         - STATUS_SUCCESS: 128-bit word written successfully and verified.
- *         - STATUS_ERROR_NVM_WRITE_FAILED: WREN bit cleared unexpectedly after write.
+ *         - STATUS_ERROR_NVM_WRITE_FAILED: Hardware error flag set or WREN cleared.
+ *         - STATUS_ERROR_NVM_VERIFY_FAILED: Readback verification failed.
  */
 Status_E NVM_WordWrite(uint32_t address, uint32_t data1, uint32_t data2, uint32_t data3, uint32_t data4) {
     Status_E nvmReturnStatus = STATUS_SUCCESS;
@@ -88,13 +104,26 @@ Status_E NVM_WordWrite(uint32_t address, uint32_t data1, uint32_t data2, uint32_
     NVMADR = address;
     NVMCONbits.WR = 1;
 
-    while (NVMCONbits.WR != 0U) 
+    while (NVMCONbits.WR != 0U)
     {
         //Wait till the write operaiton is over
     }
 
+    // Check hardware error flag
+    if (NVMCONbits.WRERR != 0U) {
+        return STATUS_ERROR_NVM_WRITE_FAILED;
+    }
+
     if (NVMCONbits.WREN == 0) {
         nvmReturnStatus= STATUS_ERROR_NVM_WRITE_FAILED;
+    }
+
+    // Readback verification - verify the first word was written correctly
+    if (nvmReturnStatus == STATUS_SUCCESS) {
+        uint32_t readback = *(volatile uint32_t*)address;
+        if (readback != data1) {
+            nvmReturnStatus = STATUS_ERROR_NVM_VERIFY_FAILED;
+        }
     }
 
     return nvmReturnStatus;

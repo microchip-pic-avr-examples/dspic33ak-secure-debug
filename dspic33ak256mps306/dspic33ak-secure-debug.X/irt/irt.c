@@ -1,21 +1,21 @@
 /*
-� [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
-    Subject to your compliance with these terms, you may use Microchip 
-    software and any derivatives exclusively with Microchip products. 
-    You are responsible for complying with 3rd party license terms  
-    applicable to your use of 3rd party software (including open source  
-    software) that may accompany Microchip software. SOFTWARE IS ?AS IS.? 
-    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS 
-    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,  
-    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT 
-    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE, 
-    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY 
-    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF 
-    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE 
-    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP?S 
-    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT 
-    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR 
+    Subject to your compliance with these terms, you may use Microchip
+    software and any derivatives exclusively with Microchip products.
+    You are responsible for complying with 3rd party license terms
+    applicable to your use of 3rd party software (including open source
+    software) that may accompany Microchip software. SOFTWARE IS "AS IS."
+    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS
+    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,
+    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT
+    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE,
+    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY
+    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF
+    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE
+    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP'S
+    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT
+    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR
     THIS SOFTWARE.
 */
 /**
@@ -25,8 +25,14 @@
  */
 
 // Section: Included Files
+/* cppcheck-suppress misra-c2012-21.6 */
+/* coverity[misra_c_2012_rule_21_6_violation] */
+/* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
 #include <stdio.h>
+/* PRQA S 5124 -- */
 #include <string.h>
+#include "common/utils/debug_log.h"
+#include "common/utils/common_strings.h"
 #include "irt.h"
 #include "common/utils/error_codes/error_codes.h"
 #include "../common.h"
@@ -52,223 +58,236 @@
 // Section: Interface Functions
 
 /**
- * @brief Main Interactive Mode authentication and debug access control function.
- * @details Executes in secure program memory region (IRT_REGION_MEMORY_ADDRESS). Initializes system,
- *          validates IACT mode, waits for SPI authentication request,
- *          generates 260-byte random challenge (256-byte RNG + 4-byte device ID),
- *          computes SHA-384 hash of challenge, reads ECDSA P-384 signature via SPI,
- *          verifies signature against hash using public key from keystore,
- *          and grants debug access by clearing BKBUG on successful verification.
- *          Comprehensive error handling: any step failure returns immediately
- *          with specific error code.
+ * @brief Secure debug authentication application executing in IRT protected region.
+ * @details Implements complete challenge-response authentication using ECDSA P-384 digital signatures
+ *          with rate limiting and brute-force protection. Called by main() at device reset before
+ *          transferring control to the application firmware. Returns to main() which then sets DONE bit
+ *          to lock IRT partition and jumps to demo application via function pointer.
  *
- * @return Status_E authentication result:
- *         - STATUS_SUCCESS: Signature valid, debug access granted (BKBUG cleared).
- *         - STATUS_ERROR_NOT_IN_IACT_MODE: IACT bit not set (not interactive mode).
- *         - STATUS_ERROR_POWER_INIT_FAILED: Power subsystem initialization failed.
+ *          Complete Authentication Flow:
+ *          1. Initialize system peripherals (UART, SPI, TRNG, TMR1)
+ *          2. Print IRT status registers (IRTCTRL, FICD BKBUG status)
+ *          3. Check IACT mode - if not set, skip authentication and return immediately
+ *          4. Initialize timer manager for rate limiting and SPI timeout tracking
+ *          5. Load authentication state from flash (failed attempts, lockout timestamp)
+ *          6. If device locked from previous reset, resume timeout tracking
+ *          7. Enter authentication loop waiting for debugger requests:
+ *             a. Check rate limiting (max 3 failed attempts allowed)
+ *             b. If locked, wait and report seconds until unlock
+ *             c. Wait for SPI data with 10-second timeout
+ *             d. Generate 260-byte random challenge (256-byte TRNG + 4-byte device ID)
+ *             e. Compute SHA-384 hash of challenge
+ *             f. Transmit hash to debugger via SPI
+ *             g. Receive ECDSA P-384 signature from debugger
+ *             h. Verify signature using public key from keystore
+ *             i. On verification failure: increment failure counter, save to flash, continue
+ *             j. On verification success: clear BKBUG, set DBG/EAA bits, break loop
+ *          8. Return STATUS_SUCCESS to main()
+ *
+ * @return Status_E Authentication result:
+ *         - STATUS_SUCCESS: Authentication successful or IACT not set (no auth needed).
+ *         - STATUS_ERROR_TIMER_INIT_FAILED: Timer manager initialization failed.
+ *         - STATUS_ERROR_RATE_LIMIT_LOAD_FAILED: Failed to load rate limit state from flash.
+ *         - STATUS_ERROR_TIMEOUT: SPI timeout waiting for debugger data.
  *         - STATUS_ERROR_RNG_FAILED: Random number generation failed.
- *         - STATUS_ERROR_HASH_INIT_FAILED: SHA-384 context initialization failed.
- *         - STATUS_ERROR_HASH_UPDATE_FAILED: SHA-384 data update operation failed.
- *         - STATUS_ERROR_HASH_FINAL_FAILED: SHA-384 hash finalization failed.
- *         - STATUS_ERROR_TIMEOUT: SPI or NVM operation timed out.
+ *         - STATUS_ERROR_HASH_INIT_FAILED: SHA-384 initialization failed.
+ *         - STATUS_ERROR_HASH_UPDATE_FAILED: SHA-384 update failed.
+ *         - STATUS_ERROR_HASH_FINAL_FAILED: SHA-384 finalization failed.
  *         - STATUS_ERROR_SIGNATURE_VERIFY_FAILED: ECDSA signature verification failed.
- *         - STATUS_ERROR_KEYSTORE_ACCESS_FAILED: Public key read from keystore failed.
- *         - STATUS_ERROR_BKBUG_CLEAR_FAILED: BKBUG clear operation failed.
- *         Other: error codes from dependency functions.
+ *         - STATUS_ERROR_KEYSTORE_ACCESS_FAILED: Public key read failed.
+ *         - STATUS_ERROR_BKBUG_CLEAR_FAILED: Debug bit clear operation failed.
+ *         - STATUS_ERROR_RATE_LIMIT_EXCEEDED: Device locked, too many failed attempts.
  *
- * @note Placement: __attribute__((space(prog), address(IRT_REGION_MEMORY_ADDRESS))).
- *       No parameters. Polls SPI1STATbits.SPIRBE until data available (SPI1BUF != 0).
- *       Timer (TMR1) managed during authentication: started on entry, stopped on data.
+ * @note Executes at IRT_MAIN_FUNCTION_ADDRESS in IRT protected region.
+ * @note After return, main() sets DONE bit to lock IRT partition (PLCK=1) permanently.
+ * @note After DONE bit set, main() jumps to demo application at APPLICATION_START_ADDRESS.
+ * @note Rate limiting: 3 failed attempts → 20-second lockout, state persists in flash across resets.
+ * @note SPI timeout: 10 seconds per authentication attempt before returning to wait state.
+ * @note Lockout state automatically resumes across power cycles if timeout not expired.
+ *
+ * @see main()
+ * @see IRT_ClearBKBUG()
+ * @see IRT_SetBKBUG()
  */
- /* Initialize rate limiting to prevent brute-force attacks */
-
-    
-Status_E __attribute__((space(prog), address(IRT_REGION_MEMORY_ADDRESS)))IRT_Main(void)
+Status_E IRT_Secure_Debug_App(void)
 {
     SYSTEM_Initialize();
     IRT_PrintStatusRegistersValues();
-    (void)printf("\r\n\r\n In %s FUNCTION @ 0x%08X", __FUNCTION__, (unsigned int) IRT_Main);
     uint32_t *ficdPtr = (uint32_t *) FICD_ADDRESS;
-    (void)printf("\r\n BKBUG Status :: 0x%X", (unsigned int) (0x1 & ((unsigned int)(*ficdPtr >> 7))));
+    uint8_t bkbugStatus = (uint8_t)(0x1U & ((unsigned int) (*ficdPtr >> 7U)));
+    LOG_IRT_INFO("BKBUG=%s", bkbugStatus ? "SET" : "CLR");
 
-    if (!IRTCTRLbits.IACT)
+    if (IRTCTRLbits.IACT != 0U)
     {
-        return STATUS_ERROR_NOT_IN_IACT_MODE;
-    }
+        uint8_t randomNumberGenerated[RANDOM_NUMBER_TO_BE_SEND_SIZE_IN_BYTES] = {0};
+        uint8_t sha384HashData[SHA384_HASH_SIZE_IN_BYTES] = {0};
 
-    uint8_t randomNumberGenerated[RANDOM_NUMBER_TO_BE_SEND_SIZE_IN_BYTES] = {0};
-    uint8_t sha384HashData[SHA384_HASH_SIZE_IN_BYTES] = {0};
-
-    (void)printf("\r\n In IACT (TMOD12) mode...");
-    /* Initialize timer manager for rate limiting */
-    Status_E timerInitStatus = TimerManager_Initialize();
-    if (IS_ERROR(timerInitStatus)) {
-        (void)printf("\r\n[ERROR] Timer manager initialization failed: 0x%02X", timerInitStatus);
-        return timerInitStatus;
-    }
-
-    AUTHENTICATION_STATE authState = {0};
-    /* Load the rate Limiter state from the flash*/
-    Status_E loadStatus = RateLimit_LoadStateFromFlash(&authState);
-    if (IS_ERROR(loadStatus)) {
-        (void)printf("\r\n[ERROR] Failed to load rate limit state from flash: 0x%02X", loadStatus);
-        return loadStatus;
-    }
-
-    /* If device is locked from previous session, restart timer for timeout counting */
-    if (authState.locked == LOCKED_STATE) {
-        (void)printf("\r\n[INFO] Device locked from previous session. Starting timeout tracking.");
-        /* Restore timeout counter from lastAttemptTime field in flash */
-        Auth_SetTimeoutElapsed(authState.lastAttemptTime);
-        (void)TimerManager_Start(TIMER_TMR1);
-    }
-
-    while (1)
-    {
-        /* Check rate limiting before attempting authentication */
-        uint8_t wasLocked = authState.locked;  /* Track if device was locked */
-        Status_E limitCheckStatus = Auth_CheckRateLimit(&authState);
-        
-        /* If timeout expired and device just unlocked, save the reset state to flash */
-        if (wasLocked == LOCKED_STATE && authState.locked == UNLOCKED_STATE && !IS_ERROR(limitCheckStatus)) {
-            (void)printf("\r\n[INFO] Device unlocked by timeout. Saving reset state to flash.");
-            Status_E unlockSaveStatus = RateLimit_SaveStateToFlash(&authState);
-            if (IS_ERROR(unlockSaveStatus)) {
-                (void)printf("\r\n[ERROR] Failed to save unlocked state: 0x%02X", unlockSaveStatus);
-                return unlockSaveStatus;
-            }
-        }
-
-        if (IS_ERROR(limitCheckStatus)) {
-            (void)TimerManager_Stop(TIMER_SPI_TIMEOUT);
-            (void)TimerManager_Start(TIMER_DELAY);
-            (void)printf("\r\n[ERROR] Authentication locked. Try again in %lu seconds.", Auth_GetSecondsUntilUnlock(&authState));
-            while (TimerManager_GetElapsedSecondsByType(TIMER_DELAY) < 1U)
-            {
-                /* Poll until 1 second delay expires */
-            }
-            (void)TimerManager_Stop(TIMER_DELAY);
-            /* Continue looping - timeout may expire and unlock the device */
-            continue;
-        }
-
-        /* Start SPI timeout timer and wait for SPI data */
-        (void)TimerManager_Start(TIMER_SPI_TIMEOUT);
-
-        while (SPI1STATbits.SPIRBE != 0U)
+        LOG_IRT_INFO("In IACT (Secure Debug Service Mode Entry) mode...");
+        /* Initialize timer manager for rate limiting */
+        Status_E timerInitStatus = TimerManager_Initialize();
+        if (IS_ERROR(timerInitStatus) != false)
         {
-            if (TimerManager_HasTimedOut(TIMER_SPI_TIMEOUT, SPI_TIMEOUT_SECONDS))
-            {
-                (void)printf("\r\n[ERROR] SPI timeout - no data received after %d seconds", SPI_TIMEOUT_SECONDS);
-                (void)TimerManager_Stop(TIMER_SPI_TIMEOUT);
-                return STATUS_ERROR_TIMEOUT;  /* Skip this iteration and wait for next SPI request */
-            }
+            LOG_IRT_ERROR("Timer " ERR_INIT_FAILED, timerInitStatus);
+            return timerInitStatus;
         }
 
-        /* SPI data received, stop timeout timer */
-        (void)TimerManager_Stop(TIMER_SPI_TIMEOUT);
-        uint32_t spiRead = SPI1BUF;
-        if (spiRead != 0U)
+        AUTHENTICATION_STATE authState = {0};
+        /* Load the rate Limiter state from the flash*/
+        Status_E loadStatus = RateLimit_LoadStateFromFlash(&authState);
+        if (IS_ERROR(loadStatus) != false)
         {
-            Status_E randomStatus = IRT_SendRandomNumber(randomNumberGenerated);
-            if (IS_ERROR(randomStatus))
+            LOG_IRT_ERROR("Rate limit " ERR_LOAD_FAILED, loadStatus);
+            return loadStatus;
+        }
+
+        /* If device is locked from previous session, restart timer for timeout counting */
+        if (authState.locked == LOCKED_STATE)
+        {
+            LOG_IRT_INFO("Device locked - resuming timeout");
+            /* Restore timeout counter from lastAttemptTime field in flash */
+            Auth_SetTimeoutElapsed(authState.lastAttemptTime);
+            (void) TimerManager_Start(TIMER_TMR1);
+        }
+
+        while (1) 
+        {
+            /* Check rate limiting before attempting authentication */
+            uint8_t wasLocked = authState.locked; /* Track if device was locked */
+            Status_E limitCheckStatus = Auth_CheckRateLimit(&authState);
+
+            /* If timeout expired and device just unlocked, save the reset state to flash */
+            if (wasLocked == LOCKED_STATE && authState.locked == UNLOCKED_STATE && IS_ERROR(limitCheckStatus) == false)
             {
-                (void)printf("\r\nRandom number generation failed: 0x%02X", randomStatus);
-                return randomStatus;
+                LOG_IRT_INFO("Saving unlock state");
+                Status_E unlockSaveStatus = RateLimit_SaveStateToFlash(&authState);
+                if (IS_ERROR(unlockSaveStatus) != false) {
+                    LOG_IRT_ERROR("Unlock state " ERR_SAVE_FAILED, unlockSaveStatus);
+                    return unlockSaveStatus;
+                }
             }
 
-            Status_E hashStatus = IRT_GenerateHash(randomNumberGenerated, sha384HashData, RANDOM_NUMBER_TO_BE_SEND_SIZE_IN_BYTES);
-            if (IS_ERROR(hashStatus))
+            if (IS_ERROR(limitCheckStatus) != false)
             {
-                (void)printf("\r\nHash generation failed: 0x%02X", hashStatus);
-                return hashStatus;
+                (void) TimerManager_Stop(TIMER_SPI_TIMEOUT);
+                (void) TimerManager_Start(TIMER_DELAY);
+                LOG_IRT_ERROR("Auth locked for " FMT_ULONG " sec", Auth_GetSecondsUntilUnlock(&authState));
+                while (TimerManager_GetElapsedSecondsByType(TIMER_DELAY) < 1U)
+                {
+                    /* Continuously drain SPI buffer during lockout to discard stale data */
+                    while (SPI1STATbits.SPIRBE == 0U)
+                    {
+                        (void) SPI1BUF;  /* Discard data received during lockout period */
+                    }
+                }
+                (void) TimerManager_Stop(TIMER_DELAY);
+                /* Continue looping - timeout may expire and unlock the device */
+                continue;
             }
 
-            Status_E verifyStatus = IRT_ReadSignatureDataAndVerify(sha384HashData);
-            if (IS_ERROR(verifyStatus))
+            /* Start SPI timeout timer and wait for SPI data */
+            (void) TimerManager_Start(TIMER_SPI_TIMEOUT);
+
+            while (SPI1STATbits.SPIRBE != 0U)
             {
-                (void)printf("\r\nSignature Verification failed: 0x%02X", verifyStatus);
+                if (TimerManager_HasTimedOut(TIMER_SPI_TIMEOUT, SPI_TIMEOUT_SECONDS)) {
+                    LOG_SPI_TIMEOUT(SPI_TIMEOUT_SECONDS);
+                    (void) TimerManager_Stop(TIMER_SPI_TIMEOUT);
+                    return STATUS_ERROR_TIMEOUT; /* Skip this iteration and wait for next SPI request */
+                }
+            }
 
-                /* Record failed attempt for rate limiting */
-                Status_E failureRecord = Auth_RecordFailure(&authState);
-
-                /* Save timeoutElapsed to authState before persisting to flash */
-                if (authState.locked == LOCKED_STATE) {
-                    authState.lastAttemptTime = Auth_GetTimeoutElapsed();
+            /* SPI data received, stop timeout timer */
+            (void) TimerManager_Stop(TIMER_SPI_TIMEOUT);
+            uint32_t spiRead = SPI1BUF;
+            if (spiRead != 0U)
+            {
+                Status_E randomStatus = IRT_SendRandomNumber(randomNumberGenerated);
+                if (IS_ERROR(randomStatus) != false)
+                {
+                    LOG_IRT_ERROR("RNG failed: " FMT_HEX8, randomStatus);
+                    return randomStatus;
                 }
 
-                /* Save updated state to flash for persistence across resets */
-                Status_E saveStatus = RateLimit_SaveStateToFlash(&authState);
-                if (IS_ERROR(saveStatus)) {
-                    (void)printf("\r\n[ERROR] Failed to save rate limit state: 0x%02X", saveStatus);
-                    return saveStatus;
+                Status_E hashStatus = IRT_GenerateHash(randomNumberGenerated, sha384HashData, RANDOM_NUMBER_TO_BE_SEND_SIZE_IN_BYTES);
+                if (IS_ERROR(hashStatus) != false)
+                {
+                    LOG_IRT_ERROR("Hash failed: " FMT_HEX8, hashStatus);
+                    return hashStatus;
                 }
 
-                /* Check if rate limiting error occurred */
-                if (IS_ERROR(failureRecord)) {
-                    (void)printf("\r\nRate limiting: %s", Status_GetErrorMessage(failureRecord));
-                    return failureRecord;
+                Status_E verifyStatus = IRT_ReadSignatureDataAndVerify(sha384HashData);
+                if (IS_ERROR(verifyStatus) != false)
+                {
+                    LOG_AUTH_ERROR("Sig verify failed: " FMT_HEX8, verifyStatus);
+
+                    /* Record failed attempt for rate limiting */
+                    Status_E failureRecord = Auth_RecordFailure(&authState);
+
+                    /* Save timeoutElapsed to authState before persisting to flash */
+                    if (authState.locked == LOCKED_STATE)
+                    {
+                        authState.lastAttemptTime = Auth_GetTimeoutElapsed();
+                    }
+
+                    /* Save updated state to flash for persistence across resets */
+                    Status_E saveStatus = RateLimit_SaveStateToFlash(&authState);
+                    if (IS_ERROR(saveStatus) != false)
+                    {
+                        LOG_IRT_ERROR("Fail state " ERR_SAVE_FAILED, saveStatus);
+                        return saveStatus;
+                    }
+
+                    /* Check if rate limiting error occurred */
+                    if (IS_ERROR(failureRecord) != false)
+                    {
+                        LOG_ERROR("Rate limit: %s", Status_GetErrorMessage(failureRecord));
+                        return failureRecord;
+                    }
+
+                    /* Return after failed authentication attempt */
+                    return verifyStatus;
                 }
 
-                /* Return after failed authentication attempt */
-                return verifyStatus;
+                /* Record successful authentication - resets rate limiting counter */
+                Status_E successRecord = Auth_RecordSuccess(&authState);
+                if (IS_ERROR(successRecord) != false)
+                {
+                    LOG_IRT_ERROR("Success record failed: " FMT_HEX8, successRecord);
+                    return successRecord;
+                }
+
+                /* Save reset state to flash */
+                Status_E successSaveStatus = RateLimit_SaveStateToFlash(&authState);
+                if (IS_ERROR(successSaveStatus) != false)
+                {
+                    LOG_IRT_ERROR("Success state " ERR_SAVE_FAILED, successSaveStatus);
+                    return successSaveStatus;
+                }
+
+                LOG_AUTH_SUCCESS();
+
+                /* Clear sensitive data from RAM before granting debug access */
+                (void) memset(randomNumberGenerated, 0, RANDOM_NUMBER_TO_BE_SEND_SIZE_IN_BYTES);
+                (void) memset(sha384HashData, 0, SHA384_HASH_SIZE_IN_BYTES);
+                /* Allowing the external access to the device and debug access */
+                IRTCTRLbits.DBG = 1;
+                IRTCTRLbits.EAA = 1;
+
+                Status_E clearStatus = IRT_ClearBKBUG();
+                if (IS_ERROR(clearStatus) != false)
+                {
+                    LOG_IRT_ERROR("BKBUG clear failed: " FMT_HEX8, clearStatus);
+                    return clearStatus;
+                }
+
+                SPI1_Close();
+                LOG_IRT_INFO("Debug mode ready");
+                return STATUS_SUCCESS;
             }
-
-            /* Record successful authentication - resets rate limiting counter */
-            Status_E successRecord = Auth_RecordSuccess(&authState);
-            if (IS_ERROR(successRecord)) {
-                (void)printf("\r\nFailed to record success: 0x%02X", successRecord);
-                return successRecord;
-            }
-
-            /* Save reset state to flash */
-            Status_E successSaveStatus = RateLimit_SaveStateToFlash(&authState);
-            if (IS_ERROR(successSaveStatus)) {
-                (void)printf("\r\n[ERROR] Failed to save success state: 0x%02X", successSaveStatus);
-                return successSaveStatus;
-            }
-
-            (void)printf("\r\n[SUCCESS] Authentication successful,Signature Verified,Clearing BKBUG");
-
-            /* Clear sensitive data from RAM before granting debug access */
-            (void)memset(randomNumberGenerated, 0, RANDOM_NUMBER_TO_BE_SEND_SIZE_IN_BYTES);
-            (void)memset(sha384HashData, 0, SHA384_HASH_SIZE_IN_BYTES);
-            /* Allowing the external access to the device and debug access */
-            IRTCTRLbits.DBG = 1;
-            IRTCTRLbits.EAA = 1;
-            
-            Status_E clearStatus = IRT_ClearBKBUG();
-            if (IS_ERROR(clearStatus))
-            {
-                (void)printf("\r\nBKBUG clear failed: 0x%02X", clearStatus);
-                return clearStatus;
-            }
-            
-            SPI1_Close();
-            (void)printf("\r\n Ready to enter Debug mode...!!!");
-            (void)printf("\r\n Setting DONE bit and transferring to application...");
-
-            /* Setting the DONE bit to indicate IRT Execution is done
-             * Per dsPIC33AK IRT specification:
-             * - DONE bit must be set BEFORE transferring to application code
-             * - Application code must be located OUTSIDE the IRT region
-             * - Minimum 32 bytes separation between IRT firmware and application firmware
-             * - NOPs ensure application code is not prefetched before DONE bit is set
-             * - Setting DONE disables IRT partition (PLCK=1) before application execution
-             */
-            Nop();
-            Nop();
-            Nop();
-            Nop();
-            IRTCTRLbits.DONE = 1;
-            Nop();
-            Nop();
-            Nop();
-            Nop();
-
-            return STATUS_SUCCESS;
         }
     }
+    
+    return STATUS_SUCCESS;
 }
 
 /**
@@ -288,7 +307,7 @@ Status_E IRT_SetBKBUG(void)
     RETURN_IF_ERROR(eraseStatus);
 
     Status_E writeStatus = NVM_WordWrite(FICD_ADDRESS, BKBUG_SET_DATA, DEFAULT_DATA, DEFAULT_DATA, DEFAULT_DATA);
-    if (IS_ERROR(writeStatus))
+    if (IS_ERROR(writeStatus) != false)
     {
         return STATUS_ERROR_BKBUG_SET_FAILED;
     }
@@ -314,7 +333,7 @@ Status_E IRT_ClearBKBUG(void)
     RETURN_IF_ERROR(eraseStatus);
 
     Status_E writeStatus = NVM_WordWrite(FICD_ADDRESS, BKBUG_CLEAR_DATA, DEFAULT_DATA, DEFAULT_DATA, DEFAULT_DATA);
-    if (IS_ERROR(writeStatus))
+    if (IS_ERROR(writeStatus) != false)
     {
         return STATUS_ERROR_BKBUG_CLEAR_FAILED;
     }
@@ -326,15 +345,15 @@ Status_E IRT_ClearBKBUG(void)
  * @brief Prints system status and program memory registers to console for debugging.
  * @details Outputs build timestamp (__DATE__, __TIME__), program memory start address
  *          (PR0ST), program memory end address (PR0END), and IRTCTRL register value.
- *          Called at start of IRT_Main to log initialization state for troubleshooting.
+ *          Called at start of IRT_Secure_Debug_App to log initialization state for troubleshooting.
  *
  * @return void No return value. Status output sent to printf (typically UART).
  */
 void IRT_PrintStatusRegistersValues(void)
 {
-    (void)printf("\n\n\n\r\n ");
-    (void)printf("\r\n\n\n\n Starting Security program :: %s - %s \r\n", __DATE__, __TIME__);
-    (void)printf("\r\n PR0ST   = 0x%X", (unsigned int) PR0ST);
-    (void)printf("\r\n PR0END  = 0x%X", (unsigned int) PR0END);
-    (void)printf("\r\n IRTCTRL = 0x%X", (unsigned int) IRTCTRL);
+    (void)printf("\r\n\n=== IRT Secure Debug ===");
+    (void)printf("\r\nBuild: %s %s", __DATE__, __TIME__);
+    LOG_DEBUG("PR0ST=" FMT_HEX32 " PR0END=" FMT_HEX32,
+        (unsigned int) PR0ST, (unsigned int) PR0END);
+    LOG_INFO("IRTCTRL=" FMT_HEX32, (unsigned int) IRTCTRL);
 }

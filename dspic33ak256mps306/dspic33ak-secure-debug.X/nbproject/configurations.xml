@@ -112,6 +112,8 @@
         <itemPath>timer_manager/timer_manager.h</itemPath>
       </logicalFolder>
       <itemPath>common.h</itemPath>
+      <itemPath>../../common/utils/common_strings.h</itemPath>
+      <itemPath>../../common/utils/debug_log.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -122,6 +124,7 @@
     <logicalFolder name="LinkerScript"
                    displayName="Linker Files"
                    projectFiles="true">
+      <itemPath>p33AK256MPS306.gld</itemPath>
     </logicalFolder>
     <logicalFolder name="SourceFiles"
                    displayName="Source Files"
@@ -241,10 +244,8 @@
     <Elem>../../secure-debug-utils/timer_manager</Elem>
     <Elem>../../secure-debug-utils/read_public_key</Elem>
     <Elem>../../secure-debug-utils/rate_limiting</Elem>
-    <Elem>../../common/utils/error_codes</Elem>
-    <Elem>../../common/utils/nvm</Elem>
-    <Elem>../../common/utils/read_public_key</Elem>
     <Elem>../../lib/cam_06048/crypto</Elem>
+    <Elem>../../common/utils</Elem>
   </sourceRootList>
   <projectmakefile>Makefile</projectmakefile>
   <confs>
@@ -254,13 +255,13 @@
         <targetDevice>dsPIC33AK256MPS306</targetDevice>
         <targetHeader></targetHeader>
         <targetPluginBoard></targetPluginBoard>
-        <platformTool>pkob4hybrid</platformTool>
+        <platformTool>PK5Tool</platformTool>
         <languageToolchain>XCDSC</languageToolchain>
         <languageToolchainVersion>3.31.00</languageToolchainVersion>
         <platform>3</platform>
       </toolsSet>
       <packs>
-        <pack name="dsPIC33AK-MP_DFP" vendor="Microchip" version="1.4.260"/>
+        <pack name="dsPIC33AK-MP_DFP" vendor="Microchip" version="1.5.269"/>
       </packs>
       <ScriptingSettings>
       </ScriptingSettings>
@@ -273,6 +274,21 @@
         <archiverTool>
         </archiverTool>
         <loading>
+          <makeArtifact PL="../dspic33ak-demo-application.X"
+                        CT="1"
+                        CN="default"
+                        AC="true"
+                        BL="true"
+                        WD="../dspic33ak-demo-application.X"
+                        BC="${MAKE}  -f Makefile CONF=default"
+                        DBC="${MAKE}  -f Makefile CONF=default TYPE_IMAGE=DEBUG_RUN"
+                        CC="rm -rf &quot;build/default&quot; &quot;dist/default&quot;"
+                        OP="dist/default/production/dspic33ak-demo-application.X.production.hex"
+                        DOP="dist/default/debug/dspic33ak-demo-application.X.debug.elf"
+                        FL="dist/default/production/dspic33ak-demo-application.X.production.hex"
+                        PD="dist/default/production/dspic33ak-demo-application.X.production.elf"
+                        DD="dist/default/debug/dspic33ak-demo-application.X.debug.elf">
+          </makeArtifact>
           <useAlternateLoadableFile>false</useAlternateLoadableFile>
           <parseOnProdLoad>false</parseOnProdLoad>
           <alternateLoadableFile></alternateLoadableFile>

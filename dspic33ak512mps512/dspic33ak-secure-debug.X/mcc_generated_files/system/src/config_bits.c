@@ -13,7 +13,7 @@
 */
 
 /*
-© [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
     Subject to your compliance with these terms, you may use Microchip 
     software and any derivatives exclusively with Microchip products. 
@@ -72,26 +72,32 @@
 #pragma config FPR0CTRL_PSEL = BOTH    //Partition Select->Both Panels
 
 // FPR0ST
-#pragma config FPR0ST_START = 0x0A    //Region start address bits.
+#pragma config FPR0ST_START = 0x0    //Region start address bits.
 
 // FPR0END
-#pragma config FPR0END_END = 0x0B    //Region end address bits.
+#pragma config FPR0END_END = 0x0F    //Region end address bits.
 
 // FPR1CTRL
-#pragma config FPR1CTRL_RDIS = ON    //Region protection disable bit->Protection is disabled
+// ============================================================================
+// FPR1: Rate Limiting Storage Protection (0x87F000 - 0x87FFFF)
+// RTYPE=IRT restricts writes to IRT execution only (PLCK=0)
+// Application code (PLCK=1) cannot modify rate limiting storage
+// ============================================================================
+#pragma config FPR1CTRL_RDIS = OFF    //Region protection disable bit->Protection is ENABLED
 #pragma config FPR1CTRL_ERAO = ON    //Error Report Address Only->ECC error reporting information restricted to address only
-#pragma config FPR1CTRL_EX = ON    //Execute permission bit.->Code execution is enabled.
+#pragma config FPR1CTRL_EX = OFF    //Execute permission bit.->Code execution is DISABLED (data only)
 #pragma config FPR1CTRL_RD = ON    //Read permission bit.->Read operation is enabled.
-#pragma config FPR1CTRL_WR = ON    //Write permission bit.->Write and erase operation is enabled.
+#pragma config FPR1CTRL_WR = ON    //Write permission bit.->Write and erase operation is enabled (IRT only)
 #pragma config FPR1CTRL_CRC = ON    //CRC enable bit.->NVM controller CRC calculation is enabled.
-#pragma config FPR1CTRL_RTYPE = FIRMWARE    //Region type selection bits.->Firmware configurable region.
+#pragma config FPR1CTRL_RTYPE = IRT    //Region type selection bits.->Immutable root of trust (IRT) region - WRITE ONLY DURING IRT EXECUTION
 #pragma config FPR1CTRL_PSEL = BOTH    //Partition Select->Both Panels
 
 // FPR1ST
-#pragma config FPR1ST_START = 0x7ff    //Region start address bits.
+// Address calculation: 0x87F000 = 0x800000 + (0x7F  0x1000)
+#pragma config FPR1ST_START = 0x7F    //Region start address bits (0x87F000 - rate limiting storage)
 
 // FPR1END
-#pragma config FPR1END_END = 0x7ff    //Region end address bits.
+#pragma config FPR1END_END = 0x7F    //Region end address bits (0x87FFFF - 4KB page)
 
 // FPR2CTRL
 #pragma config FPR2CTRL_RDIS = ON    //Region protection disable bit->Protection is disabled
