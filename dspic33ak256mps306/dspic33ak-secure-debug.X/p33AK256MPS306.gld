@@ -93,7 +93,6 @@ MEMORY
    * IRT MEMORY LAYOUT
    * ================================================================== */
 
-  /* IRT uses standard 'program' region like 512MPS512 */
 #if __XC16_VERSION__ < 3020
   program (xr)       : ORIGIN = 0x801000,      LENGTH = 0xEFE0    /* IRT code from 0x801000 to 0x80FFDF - 60KB - 32 bytes */
   irt_reserved       : ORIGIN = 0x80FFE0,      LENGTH = 0x20      /* Reserved 32 bytes at end of IRT region */
