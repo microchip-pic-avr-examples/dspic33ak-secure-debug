@@ -10,7 +10,7 @@
 >
 > **1. IRT (Immutable Root of Trust) Projects:**
 > - Authentication firmware in protected memory region
-> - **Implements ECDSA P-384 cryptographic challenge-response authentication**
+> - **Implements ECDSA P&#8209;384 cryptographic challenge-response authentication**
 > - Device security configuration and secure debug management
 > - Manages control transfer to application after authentication
 >
@@ -101,6 +101,7 @@
 
 ---
 
+<a name="1-overview"></a>
 ## 1 Overview
 
 When a device is released to production, leaving the debug port open can introduce security risks. Unauthorized users may gain access to the device and potentially read or modify the firmware, exposing sensitive intellectual property (IP) or compromising system functionality.
@@ -112,6 +113,7 @@ However, while these protections secure the device, they also prevent standard e
 
 To balance security with serviceability, the dsPIC33AK family provides a **Secure Debug** feature.
 
+<a name="11-secure-debug-benefits"></a>
 ### 1.1 Secure Debug Benefits
 
 1. Protects device firmware and intellectual property
@@ -119,6 +121,7 @@ To balance security with serviceability, the dsPIC33AK family provides a **Secur
 3. Allows controlled access for trusted service teams
 4. Enables field diagnostics and failure analysis when needed
 
+<a name="12-how-secure-debug-works"></a>
 ### 1.2 How Secure Debug Works
 
 1. External debug tools must **authenticate successfully** before gaining access
@@ -127,6 +130,7 @@ To balance security with serviceability, the dsPIC33AK family provides a **Secur
 
 This approach ensures that devices remain secure in production while still allowing authorized personnel to safely perform debugging, maintenance, and updates when required.
 
+<a name="13-secure-debug-configuration-requirements"></a>
 ### 1.3 Secure Debug Configuration Requirements
 
 The following table lists **all mandatory conditions** that must be satisfied to enable the Secure Debug feature. If any condition is not met, secure debug will **NOT** be enabled.
@@ -143,12 +147,13 @@ The following table lists **all mandatory conditions** that must be satisfied to
 - All conditions must be verified before deployment
 - Check EAA (External Access Active) bit in IRTCTRL register to confirm secure debug is active
 
+<a name="14-scope-of-irt-firmware-projects"></a>
 ### 1.4 Scope of IRT Firmware Projects
 
 These example IRT firmware projects **demonstrate only the Secure Debug feature**. They are intentionally focused and minimal to clearly illustrate the secure debug implementation.
 
 **What These Examples Include:**
-- ✅ Secure Debug authentication using ECDSA P-384
+- ✅ Secure Debug authentication using ECDSA P&#8209;384
 - ✅ Secure Debug Service Mode Entry communication protocol implementation
 - ✅ Challenge-response cryptographic verification
 - ✅ IRT firmware structure and configuration
@@ -165,25 +170,30 @@ These example IRT firmware projects **demonstrate only the Secure Debug feature*
 
 ---
 
+<a name="2-tools--requirements"></a>
 ## 2 Tools & Requirements
 
 The following tools, software, and hardware are required to build the IRT program and debug the project.
 
+<a name="21-software"></a>
 ### 2.1 Software
 
 1. **MPLAB® X IDE** v6.35
-2. **PICkit® 5 Tool Pack** – v3.0.1195 or above
-3. **OpenSSL** – Required for ECDSA key pair generation during pre-build stage
-4. **Secure Debug Script Utils** – A Python script present in the secure-debug-script-utils folder, used to authenticate the device and enable secure debug access
-5. **Tera Term** or any equivalent serial terminal application
+2. **XC&#8209;DSC Compiler** v3.31.0 or higher
+3. **PICkit® 5 Tool Pack** – v3.0.1195 or above
+4. **OpenSSL** – Required for ECDSA key pair generation during pre-build stage
+5. **Secure Debug Script Utils** – A Python script present in the secure-debug-script-utils folder, used to authenticate the device and enable secure debug access
+6. **Tera Term** or any equivalent serial terminal application
    - Baud Rate: 115200
    - Data Bits: 8
    - Parity: None
    - Stop Bits: 1
-6. **Python** – v3.12.2 (from Python Software Foundation)
+7. **Python** – v3.12.2 (from Python Software Foundation)
 
+<a name="22-hardware"></a>
 ### 2.2 Hardware
 
+<a name="221-debuggerprogrammer-tools"></a>
 #### 2.2.1 Debugger/Programmer Tools
 
 The following Microchip debugger tools are used for testing the secure debug feature with the IRT firmware projects:
@@ -192,6 +202,7 @@ The following Microchip debugger tools are used for testing the secure debug fea
 - **PKOB4** (for dsPIC33A Curiosity Platform Development Board) 
 
 
+<a name="222-hardware-requirements-by-project"></a>
 #### 2.2.2 Hardware Requirements by Project
 
 The table below lists the specific hardware requirements for all example projects (IRT and application):
@@ -211,8 +222,10 @@ The table below lists the specific hardware requirements for all example project
 
 ---
 
+<a name="3-firmware-architecture-overview"></a>
 ## 3 Firmware Architecture Overview
 
+<a name="31-irt-and-application-projects-architecture"></a>
 ### 3.1 IRT and Application Projects Architecture
 
 This repository implements a **two-project approach** for complete secure debug demonstration:
@@ -220,6 +233,7 @@ This repository implements a **two-project approach** for complete secure debug 
 1. **IRT (Immutable Root of Trust) Projects** – Authentication firmware in protected memory
 2. **Application Projects** – Example user application firmware running outside IRT region
 
+<a name="311-example-irt-firmware-projects"></a>
 #### 3.1.1 Example IRT Firmware Projects
 
 The following IRT firmware projects implement secure debug authentication:
@@ -230,12 +244,13 @@ The following IRT firmware projects implement secure debug authentication:
 
 **IRT Project Features:**
 - Located in protected Flash region (0x800000 - 0x80FFFF)
-- Implements ECDSA P-384 challenge-response authentication
+- Implements ECDSA P&#8209;384 challenge-response authentication
 - **Configures ALL device configuration bits** (FPR, FSECDBG, FWPUCB, FICD, etc.) - application projects inherit these settings
 - Manages secure debug entry and authentication flow
 - Stops IRT peripherals, relocates IVT, sets DONE bit to lock IRT
 - Transfers control to application via function pointer
 
+<a name="312-example-application-projects"></a>
 #### 3.1.2 Example Application Projects
 
 The following application projects run outside the IRT protected region:
@@ -251,6 +266,7 @@ The following application projects run outside the IRT protected region:
 - UART output to indicate application is running
 - Cannot access or modify IRT region after DONE bit is set
 
+<a name="313-application-configuration"></a>
 #### 3.1.3 Application Configuration
 
 The application projects require specific MPLAB X IDE configuration for IVT relocation.
@@ -278,6 +294,7 @@ The application projects require specific MPLAB X IDE configuration for IVT relo
 - IRT performs the runtime IVT relocation before transferring control to the application
 - All memory addresses shown are demonstration values and can be customized for your application requirements
 
+<a name="314-build-and-integration-workflow"></a>
 #### 3.1.4 Build and Integration Workflow
 
 The application project is configured as a **loadable project** within the IRT project. This approach simplifies the build process by automatically building both projects and combining their hex files into a single unified binary.
@@ -323,23 +340,54 @@ Program the combined hex file to the device. The single unified hex file contain
 
 ---
 
+<a name="32-linker-configuration-and-memory-layout"></a>
 ### 3.2 Linker Configuration and Memory Layout
 
+<a name="321-overview"></a>
 #### 3.2.1 Overview
 
 The secure debug implementation uses a dual-firmware architecture with separate linker configurations for IRT (Immutable Root of Trust) and Application projects. Understanding the memory layout is critical for proper integration and avoiding conflicts.
 
+<a name="322-irt-project-memory-layout"></a>
 #### 3.2.2 IRT Project Memory Layout
 
-The IRT firmware occupies the protected region at the start of Flash memory:
+The IRT firmware occupies the protected region at the start of Flash memory. The memory layout depends on the XC&#8209;DSC compiler version:
+
+**For XC&#8209;DSC v3.20 or Higher (Recommended):**
 
 | Region | Address Range | Size | Description |
 |--------|---------------|------|-------------|
 | **Reset Vector** | 0x800000 - 0x800003 | 4 bytes | Device reset entry point |
-| **IRT IVT** | 0x800004 - 0x800FFF | ~4 KB | IRT interrupt vector table |
-| **IRT Code** | 0x801000 - 0x80FFDF | ~60 KB | IRT firmware (main, authentication) |
+| **IRT Program** | 0x800004 - 0x80FFDF | ~64 KB - 32 bytes | IRT IVT + IRT firmware code (authentication) - IVT and code share same region |
 | **Reserved** | 0x80FFE0 - 0x80FFFF | 32 bytes | Hardware-required reserved region |
 | **IRT Total** | 0x800000 - 0x80FFFF | 64 KB | Complete protected IRT region |
+
+**For XC&#8209;DSC Versions Below v3.20:**
+
+| Region | Address Range | Size | Description |
+|--------|---------------|------|-------------|
+| **Reset Vector** | 0x800000 - 0x800003 | 4 bytes | Device reset entry point |
+| **IRT IVT** | 0x800004 - 0x800FFF | ~4 KB | IRT interrupt vector table (separate allocation) |
+| **IRT Code** | 0x801000 - 0x80FFDF | ~60 KB - 32 bytes | IRT firmware (authentication) |
+| **Reserved** | 0x80FFE0 - 0x80FFFF | 32 bytes | Hardware-required reserved region |
+| **IRT Total** | 0x800000 - 0x80FFFF | 64 KB | Complete protected IRT region |
+
+**Compiler Version Impact on IRT Space:**
+
+⚠️ **Important:** The available IRT code space varies depending on the compiler version:
+
+- **XC&#8209;DSC v3.20 or higher:**
+  - IRT code region: 0x800004 - 0x80FFDF (~64 KB - 32 bytes)
+  - Full IRT region is available for code
+  - IVT and code share the same memory region
+  
+- **XC&#8209;DSC version below v3.20:**
+  - IRT IVT region: 0x800004 - 0x800FFF (~4 KB, separate allocation)
+  - IRT code region: 0x801000 - 0x80FFDF (~60 KB - 32 bytes)
+  - Reduced IRT code space due to separate IVT allocation
+
+
+> **Note:** All demo projects in this repository have been tested with the recommended compiler version (XC&#8209;DSC v3.20 or higher) to utilize the full IRT code space.
 
 **Key Points:**
 - IRT region is protected by FPR (Flash Protection Registers)
@@ -348,6 +396,7 @@ The IRT firmware occupies the protected region at the start of Flash memory:
 - Once DONE bit is set, IRT region becomes permanently locked (read-only)
 - All configuration fuses (FCP, FICD, FSECDBG, etc.) are managed by IRT project only
 
+<a name="323-application-project-memory-layout"></a>
 #### 3.2.3 Application Project Memory Layout
 
 The application firmware must be located outside the IRT protected region:
@@ -365,6 +414,7 @@ The application firmware must be located outside the IRT protected region:
 - No gap required between IRT end (0x80FFFF) and application IVT start (0x810000)
 - Application cannot modify configuration fuses or IRT region
 
+<a name="324-execution-sequence-and-control-transfer"></a>
 #### 3.2.4 Execution Sequence and Control Transfer
 
 ```
@@ -374,7 +424,7 @@ The application firmware must be located outside the IRT protected region:
    ↓
 3. Call IRT_Secure_Debug_App()
    ├─ If IACT mode set: Perform authentication
-   ├─ Challenge-response with ECDSA P-384
+   ├─ Challenge-response with ECDSA P&#8209;384
    ├─ Rate limiting and timeout protection
    └─ On success: Set DBG=1, EAA=1, Clear BKBUG (Background Debug Enable fuse bit)
    ↓
@@ -404,6 +454,7 @@ The application firmware must be located outside the IRT protected region:
 - **Automatic Partition Lock:** After setting DONE bit and jumping to application, first instruction fetch outside IRT (0x80FFFF) automatically sets PLCK=1, permanently locking the IRT partition
 - **Post-Lock Behavior:** After PLCK=1, IRT code cannot execute; attempting to access IRT region triggers address error exception
 
+<a name="325-critical-memory-constraints"></a>
 #### 3.2.5 Critical Memory Constraints
 
 ⚠️ **IRT Project:**
@@ -423,10 +474,13 @@ The application firmware must be located outside the IRT protected region:
 
 ---
 
+<a name="4-hardware-configuration-and-setup"></a>
 ## 4 Hardware Configuration and Setup
 
+<a name="41-hardware-configuration"></a>
 ### 4.1 Hardware Configuration
 
+<a name="411-uart-configuration-debug-logging-and-status-monitoring"></a>
 #### 4.1.1 UART Configuration (Debug Logging and Status Monitoring)
 
 Select the appropriate **UART RX** and **UART TX** pins for serial communication.
@@ -458,6 +512,7 @@ Select the appropriate **UART RX** and **UART TX** pins for serial communication
 
 **Note:** UART is **NOT used** for secure debug authentication. It is only for human-readable diagnostic output.
 
+<a name="412-spi-configuration-secure-authentication-communication"></a>
 #### 4.1.2 SPI Configuration (Secure Authentication Communication)
 
 Configure the **SPI lines** using ICSP (In-Circuit Serial Programming) pins:
@@ -473,8 +528,10 @@ Configure the **SPI lines** using ICSP (In-Circuit Serial Programming) pins:
 **Why SPI on ICSP Lines?**
 ICSP pins provide a natural SPI mapping: PGC serves as clock, PGD as data line. This eliminates the need for additional hardware connections and leverages existing debugger tool ICSP connections. For detailed technical explanation of pin mapping and protocol efficiency, see [Section 6.7.5 ICSP Lines Used for Communication](#675-icsp-lines-used-for-communication).
 
+<a name="42-hardware-setup"></a>
 ### 4.2 Hardware Setup
 
+<a name="421-debugger-setup"></a>
 #### 4.2.1 Debugger Setup
 
 **Supported Debugger Tools:**
@@ -501,8 +558,10 @@ All example projects support the following debugger/programmer tools for secure 
    - In MPLAB X IDE, check that the debugger is detected
    - Tool firmware should be up to date
 
+<a name="43-hardware-connections"></a>
 ### 4.3 Hardware Connections
 
+<a name="431-curiosity-platform-board-setup"></a>
 #### 4.3.1 Curiosity Platform Board Setup
 
 **For dsPIC33A Curiosity Platform Development Board:**
@@ -519,6 +578,7 @@ All example projects support the following debugger/programmer tools for secure 
    - Align Pin 1 (indicated by arrow on PICkit® 5 connector) with Pin 1 on the board header
    - Ensure correct orientation to avoid reverse polarity
 
+<a name="432-curiosity-nano-board-setup"></a>
 #### 4.3.2 Curiosity Nano Board Setup
 
 **For dsPIC33AK512MPS506 Curiosity Nano Evaluation Kit:**
@@ -532,12 +592,14 @@ All example projects support the following debugger/programmer tools for secure 
 
 ---
 
+<a name="5-pre-build-stage"></a>
 ## 5 Pre-Build Stage
 
 Pre-Build Stage is where we create the public and private key pairs used for authentication. The private key must be stored safely by the user, whereas the public key will be stored in the designated memory location.
 
 All pre-build and batch script files are located in the **ecdsaKeys** folder at the project root directory.
 
+<a name="51-pre-build-configuration-in-mplab-x-ide"></a>
 ### 5.1 Pre-Build Configuration in MPLAB X IDE
 
 To enable the pre-build step in **MPLAB X IDE**, configure the project as follows:
@@ -553,6 +615,7 @@ To enable the pre-build step in **MPLAB X IDE**, configure the project as follow
 
    > **Note:** This command is valid only for the example IRT project.
 
+<a name="52-pre-build-script-execution"></a>
 ### 5.2 Pre-Build Script Execution
 
 During the pre-build stage, a batch script located inside the **ecdsaKeys** folder is executed.
@@ -568,6 +631,7 @@ When the script runs, it automatically generates:
    2. Defines the memory location and embeds the public key contents
    3. The public key is programmed into Flash at the specified address
 
+<a name="521-configuring-public-key-storage-address"></a>
 #### 5.2.1 Configuring Public Key Storage Address
 
 The public key storage address is defined in the `generate_keystore.py` file and must be customized based on your device and memory layout requirements.
@@ -592,8 +656,8 @@ The public key storage address is defined in the `generate_keystore.py` file and
    - ✅ Must be **aligned to 4-byte boundary** (addresses ending in 0x000, 0x004, 0x008, etc.)
    - ✅ Must have **sufficient space** for the public key:
      - ECDSA P-256: ~96 bytes
-     - ECDSA P-384: ~132 bytes
-     - ECDSA P-521: ~168 bytes
+     - ECDSA P&#8209;384: ~132 bytes
+     - ECDSA P&#8209;521: ~168 bytes
    - ✅ Must **NOT overlap** with IRT code section or interrupt vector table
    - ✅ Must be below 0x80FFE0 (32-byte hardware-required reserved region at end of IRT)
 
@@ -621,6 +685,7 @@ The public key storage address is defined in the `generate_keystore.py` file and
      - Link the public key at the specified address
      - Program the device with the correct address
 
+<a name="53-programming-the-device"></a>
 ### 5.3 Programming the Device
 
 1. Program the device with the generated IRT firmware image.
@@ -633,12 +698,14 @@ The public key storage address is defined in the `generate_keystore.py` file and
 
 ---
 
+<a name="6-dspic33a-secure-debug-authentication-script-usage-guide"></a>
 ## 6 dsPIC33A Secure Debug Authentication Script Usage Guide
 
 This section explains how to use the host-side authentication script to communicate with the device, authenticate with the **IRT firmware** running on the device, and enable external and debug access.
 
 **⚠️ Critical Requirement:** The **IRT firmware** must first be built and programmed into the device before running the authentication script. Without the IRT firmware, secure debug authentication will not function.
 
+<a name="61-secure-debug-authentication-script-dependencies"></a>
 ### 6.1 Secure Debug Authentication Script Dependencies
 
 1. **cryptography** – v46.0.5
@@ -646,6 +713,7 @@ This section explains how to use the host-side authentication script to communic
 3. **pyusb** - v1.3.1
 4. **lxml** - v6.0.0
 
+<a name="62-installing-python-dependencies"></a>
 ### 6.2 Installing Python Dependencies
 
 This installation will be performed automatically during script execution if dependencies are missing. Refer to the contents below for manual installation.
@@ -679,6 +747,7 @@ pyusb
 
 ---
 
+<a name="63-prerequisites"></a>
 ### 6.3 Prerequisites
 
 Before running the script, ensure:
@@ -689,6 +758,7 @@ Before running the script, ensure:
 4. Serial terminal is available to monitor logs
 5. Private key file (from pre-build stage) is available on the host machine
 
+<a name="64-running-the-script"></a>
 ### 6.4 Running the Script
 
 Open a command line prompt in the secure-debug-script-utils folder and run the following command:
@@ -701,8 +771,10 @@ Command usage example:
 python secure-debug-utils.py --tool=PICkit5 --device=dsPIC33AK512MPS506 --privateKeyPath=C:/private_key.pem
 ```
 
+<a name="65-input-arguments-required-to-run-the-script"></a>
 ### 6.5 Input Arguments Required to Run the Script
 
+<a name="651-debugger-tool"></a>
 #### 6.5.1 Debugger Tool
 
 `--tool`
@@ -719,18 +791,21 @@ The debugger tool can be PICkit® 5 or PKOB4. Refer to the following table for t
 - For Curiosity Nano boards, you **must use an external PICkit® 5** debugger
 - See [Section 4.3.2 Curiosity Nano Board Setup](#432-curiosity-nano-board-setup) for wiring instructions
 
+<a name="652-device-name"></a>
 #### 6.5.2 Device Name
 
 `--device`
 
 The target device name should be provided as input. Example: dsPIC33AK256MPS306
 
+<a name="653-private-key-file-path"></a>
 #### 6.5.3 Private Key File Path
 
 `--privateKeyPath`
 
 The private key file path should be passed as the third argument. The private key file must be from the public and private key pair created during the pre-build stage of the IRT project. Using any other private and public key pair will result in authentication failure, and debug access will not be granted.
 
+<a name="654-additional-arguments"></a>
 #### 6.5.4 Additional Arguments
 
 `--ptgDevicePath`
@@ -739,10 +814,12 @@ Optional path to the PTG (Programmer-To-Go) device template directory used by `s
 
 If this argument is not specified, the script automatically uses the default PTG template location relative to the script directory: `devices/templates/ptg_templates`. Use this argument if your `secure-debug-utils` installation uses a different devices folder structure than the default.
 
+<a name="66-execution-flow-and-script-operation"></a>
 ### 6.6 Execution Flow and Script Operation
 
 This section explains how the secure debug authentication script works from start to finish.
 
+<a name="661-script-initialization"></a>
 #### 6.6.1 Script Initialization
 
 When you run the script:
@@ -763,6 +840,7 @@ The script automatically:
 Scripts Supported :: [list of available commands]
 ```
 
+<a name="662-enter-secure-debug-service-mode-entry-and-user-confirmation"></a>
 #### 6.6.2 Enter Secure Debug Service Mode Entry and User Confirmation
 
 The script sends the MCHR sequence to enter Secure Debug Service Mode Entry mode and establish SPI communication on ICSP pins (PGC/PGD). For detailed technical information about this mode and the MCHR entry sequence, see [Section 6.7 Technical Details](#67-technical-details-secure-debug-service-mode-entry-icsp-mode-entry-and-mchr).
@@ -777,6 +855,7 @@ Press Y/y to continue or any other key to cancel for Authentication
 
 Your response is sent to the device to initiate the authentication process.
 
+<a name="663-irt-authentication-flow"></a>
 #### 6.6.3 IRT Authentication Flow
 
 Once the user confirms authentication, the IRT firmware (`IRT_Secure_Debug_App()`) executes the following sequence:
@@ -809,11 +888,11 @@ Once the user confirms authentication, the IRT firmware (`IRT_Secure_Debug_App()
    - 4 bytes device ID appended
    - Each challenge is unique per authentication attempt
 
-8. **Challenge Hash** – Compute SHA-384 hash of the 260-byte challenge
+8. **Challenge Hash** – Compute SHA&#8209;384 hash of the 260-byte challenge
 
 9. **Challenge Transmission** – Send hash to debugger via SPI
 
-10. **Signature Reception** – Receive ECDSA P-384 signature (96 bytes) from debugger
+10. **Signature Reception** – Receive ECDSA P&#8209;384 signature (96 bytes) from debugger
 
 11. **Signature Verification** – Verify signature using public key from keystore
 
@@ -834,6 +913,7 @@ Once the user confirms authentication, the IRT firmware (`IRT_Secure_Debug_App()
     - Close SPI peripheral
     - Return `STATUS_SUCCESS` to `main()`
 
+<a name="664-receive-challenge-from-device"></a>
 #### 6.6.4 Receive Challenge from Device
 
 ```
@@ -849,6 +929,7 @@ The script:
 Received Data Successfully...
 ```
 
+<a name="665-compute-hash-and-sign-the-challenge"></a>
 #### 6.6.5 Compute Hash and Sign the Challenge
 
 ```
@@ -856,11 +937,12 @@ Signing Success...
 ```
 
 The script:
-1. Computes **SHA-384 hash** of the received 260-byte challenge (matches device computation)
+1. Computes **SHA&#8209;384 hash** of the received 260-byte challenge (matches device computation)
 2. Loads your private key from the specified PEM file
-3. Signs the SHA-384 hash using **ECDSA P-384** cryptographic algorithm
+3. Signs the SHA&#8209;384 hash using **ECDSA P&#8209;384** cryptographic algorithm
 4. Generates a **96-byte signature** (48 bytes r component + 48 bytes s component)
 
+<a name="666-send-signature-to-device"></a>
 #### 6.6.6 Send Signature to Device
 
 ```
@@ -878,17 +960,18 @@ The script:
 
 **Rate Limiting Note:** If authentication fails (e.g., wrong private key), the device increments the failure counter stored in protected flash and locks for 20 seconds. This lockout **persists across power cycles**, so verify you have the correct private key before attempting again.
 
+<a name="667-device-verifies-signature"></a>
 #### 6.6.7 Device Verifies Signature
 
 The device IRT firmware (`IRT_Secure_Debug_App()`) verifies the received signature:
 
 1. **Extract Signature Components:**
    - Extracts 96-byte signature from SPI buffer
-   - Parses into 48-byte r component and 48-byte s component (ECDSA P-384 format)
+   - Parses into 48-byte r component and 48-byte s component (ECDSA P&#8209;384 format)
 
 2. **Perform Cryptographic Verification:**
    - Uses stored public key from flash (0x80D000)
-   - Verifies ECDSA P-384 signature against the SHA-384 hash of challenge
+   - Verifies ECDSA P&#8209;384 signature against the SHA&#8209;384 hash of challenge
    - Cryptographic library validates mathematical relationship: r, s, hash, and public key
 
 3. **Handle Verification Failure:**
@@ -911,6 +994,7 @@ The device IRT firmware (`IRT_Secure_Debug_App()`) verifies the received signatu
    - Closes SPI peripheral and cleans up communication
    - Returns `STATUS_SUCCESS` to `main()`
 
+<a name="668-irt-completes-and-transfers-control-to-application"></a>
 #### 6.6.8 IRT Completes and Transfers Control to Application
 
 After successful authentication, `IRT_Secure_Debug_App()` returns `STATUS_SUCCESS` to `main()`:
@@ -952,6 +1036,7 @@ After successful authentication, `IRT_Secure_Debug_App()` returns `STATUS_SUCCES
 - Success or error messages with detailed status codes
 - IRT reports "Jumping to application at 0x..." before control transfer
 
+<a name="669-script-completes"></a>
 #### 6.6.9 Script Completes
 
 ```
@@ -965,6 +1050,7 @@ The script:
 
 **Device is now authenticated and ready for debugging!**
 
+<a name="6610-post-authentication-start-debugging"></a>
 #### 6.6.10 Post-Authentication: Start Debugging
 
 After successful authentication:
@@ -990,8 +1076,10 @@ After successful authentication:
 - Check UART terminal for specific error messages
 - Ensure all secure debug configuration requirements are met (see [Section 1.3 Secure Debug Configuration Requirements](#13-secure-debug-configuration-requirements))
 
+<a name="67-technical-details-secure-debug-service-mode-entry-icsp-mode-entry-and-mchr"></a>
 ### 6.7 Technical Details: Secure Debug Service Mode Entry, ICSP Mode Entry, and MCHR
 
+<a name="671-rate-limiting-overview"></a>
 #### 6.7.1 Rate Limiting Overview
 
 The IRT firmware implements persistent rate limiting to prevent brute-force attacks:
@@ -1017,6 +1105,7 @@ The IRT firmware implements persistent rate limiting to prevent brute-force atta
 
 ---
 
+<a name="672-what-is-secure-debug-service-mode-entry"></a>
 #### 6.7.2 What is Secure Debug Service Mode Entry?
 
 **Secure Debug Service Mode Entry** is a special test mode designed specifically for IRT (Immutable Root of Trust) firmware interaction. It provides a secure communication channel between external debugger tools and the device when IRT is enabled.
@@ -1026,6 +1115,7 @@ The IRT firmware implements persistent rate limiting to prevent brute-force atta
 - **Purpose:** Signals to the device that an external tool wants to communicate with IRT firmware
 - **Execution Behavior:** Device executes user program Flash, where IRT firmware executes first and takes full control
 
+<a name="673-secure-debug-service-mode-entry-special-access-privileges"></a>
 #### 6.7.3 Secure Debug Service Mode Entry Special Access Privileges
 
 Secure Debug Service Mode Entry has unique access exemptions that other test modes do not have:
@@ -1039,6 +1129,7 @@ Secure Debug Service Mode Entry has unique access exemptions that other test mod
 
 This means **Secure Debug Service Mode Entry is the ONLY external path** for accessing a fully locked device.
 
+<a name="674-secure-debug-service-mode-entry-use-cases"></a>
 #### 6.7.4 Secure Debug Service Mode Entry Use Cases
 
 Secure Debug Service Mode Entry can be used for various secure operations:
@@ -1048,6 +1139,7 @@ Secure Debug Service Mode Entry can be used for various secure operations:
 4. **Secure Debug Authentication** – Authenticate users before enabling debug access
 5. **Secure Programming/Firmware Updates** – Update firmware on locked devices
 
+<a name="675-icsp-lines-used-for-communication"></a>
 #### 6.7.5 ICSP Lines Used for Communication
 
 **ICSP (In-Circuit Serial Programming) Lines:**
@@ -1063,7 +1155,7 @@ The secure debug authentication uses the standard ICSP programming pins for comm
 
 **SPI Communication Support:**
 - Half-duplex SPI slave/client communication over PGC/PGD is **always supported** on dsPIC33AK devices
-- This capability is **not specific** to TMOD12, Secure Debug, or PPS (Peripheral Pin Select) configuration
+- This capability is **not specific** to Secure Debug Mode entry, Secure Debug, or PPS (Peripheral Pin Select) configuration
 - The SPI interface is inherently available for firmware-defined protocols over the ICSP pins
 
 **Communication Protocol:**
@@ -1076,6 +1168,7 @@ The secure debug authentication uses the standard ICSP programming pins for comm
 For detailed information on ICSP programming specifications, refer to the official documentation:
 [dsPIC33AK512MC510 and dsPIC33AK512MPS512 Family Programming Specification (DS70005509)](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/ProgrammingSpecifications/dsPIC33AK512MC510-and-dsPIC33AK512MPS512-Family-Programming-Specification-DS70005509.pdf)
 
+<a name="676-secure-debug-service-mode-entry-entry-sequence-mchr"></a>
 #### 6.7.6 Secure Debug Service Mode Entry Entry Sequence: MCHR
 
 **Secure Debug Service Mode Entry Entry via MCHR:**
@@ -1091,6 +1184,7 @@ The MCHR sequence is a predefined entry pattern recognized by the device hardwar
 
 ---
 
+<a name="68-debug-access-behavior"></a>
 ### 6.8 Debug Access Behavior
 
 1. After successful authentication → External debug access is enabled
@@ -1099,10 +1193,12 @@ The MCHR sequence is a predefined entry pattern recognized by the device hardwar
 
 > If authentication gets stuck in the middle and eventually fails, stop the running command and re-run it.
 
+<a name="69-launching-the-debugger-without-reprogramming"></a>
 ### 6.9 Launching the Debugger Without Reprogramming
 
 MPLAB X IDE provides a **"Launch Debugger Main Project"** option that allows you to start a debug session **without reprogramming the device**. This is useful when the device is already programmed and you only want to attach the debugger.
 
+<a name="691-prerequisites"></a>
 #### 6.9.1 Prerequisites
 
 Before using Launch Debugger option:
@@ -1113,10 +1209,12 @@ Before using Launch Debugger option:
 
 **Important:** Both authentication and BKBUG clearing must be completed. If either is missing, the debugger will fail to launch.
 
+<a name="692-what-is-bkbug"></a>
 #### 6.9.2 What is BKBUG?
 
 BKBUG is a configuration fuse-bit within the User Configuration Area (UCA) that controls device execution mode. When cleared by the authentication script, it enables background debugging, allowing the debugger to attach to the running application without reprogramming.
 
+<a name="693-enable-launch-debugger-option"></a>
 #### 6.9.3 Enable Launch Debugger Option
 
 **Step 1: Build for Debugging**
@@ -1144,6 +1242,7 @@ python secure-debug-utils.py --tool=PICkit5 --device=dsPIC33AK512MPS506 --privat
 
 Ensure authentication completes successfully and BKBUG flag is cleared.
 
+<a name="694-launch-debugger"></a>
 #### 6.9.4 Launch Debugger
 
 **Step 1: Click Launch Debugger Main Project**
@@ -1163,6 +1262,7 @@ The debugger:
 4. Halts execution at current program counter or set breakpoint
 5. Debug session is active (set breakpoints, step, watch variables)
 
+<a name="695-error-authentication-not-done"></a>
 #### 6.9.5 Error: Authentication Not Done
 
 If authentication was NOT performed or BKBUG flag was not cleared, the debugger will fail with error:
@@ -1178,6 +1278,7 @@ Failed to reset the device
 
 ---
 
+<a name="7-notes"></a>
 ## 7 Notes
 
 1. Do not uncomment the line `#pragma config FWPUCB_WPUCB = 0x5B9B12E4` in config_bits.c during the development stage. Uncommenting this enables write protection of the UCB area, which prevents further programming and erasing of the device. Check that the EAA Bit is enabled (status of IRTCTRL register is printed via serial communication) to ensure Secure Debug is active.
@@ -1217,11 +1318,11 @@ Failed to reset the device
 10. dsPIC33A Secure Debug projects for MPLAB VS Code will be available in future releases.
 
 11. **Authentication Mode is Firmware-Defined:** The authentication protocol, algorithm, and implementation are entirely defined by the IRT firmware, not by hardware. This provides flexibility:
-    - Users can modify the authentication algorithm (e.g., change from ECDSA P-384 to another algorithm)
+    - Users can modify the authentication algorithm (e.g., change from ECDSA P&#8209;384 to another algorithm)
     - The communication protocol can be customized based on application requirements
     - Challenge-response flow can be adapted for different security levels
-    - The examples use ECDSA P-384, but this is a firmware choice that can be changed by modifying the IRT firmware code
-    - **Important:** If you change the authentication algorithm in the IRT firmware, ensure both the firmware and the host-side authentication script use matching cryptographic parameters. The script automatically detects the curve type from the private key file (supports P-256/SHA-256, P-384/SHA-384, P-521/SHA-512) and uses the corresponding hash algorithm for signing. The firmware implementation must match the selected curve and hash algorithm
+    - The examples use ECDSA P&#8209;384, but this is a firmware choice that can be changed by modifying the IRT firmware code
+    - **Important:** If you change the authentication algorithm in the IRT firmware, ensure both the firmware and the host-side authentication script use matching cryptographic parameters. The script automatically detects the curve type from the private key file (supports P-256/SHA-256, P&#8209;384/SHA&#8209;384, P&#8209;521/SHA&#8209;512) and uses the corresponding hash algorithm for signing. The firmware implementation must match the selected curve and hash algorithm
 
 12. **Application Execution After IRT Authentication:** After successful IRT authentication, the IRT firmware transfers control to the application following the sequence detailed in [Section 3.2.4 Execution Sequence and Control Transfer](#324-execution-sequence-and-control-transfer). Key points:
     - Authentication completes and control returns to `main()`
@@ -1231,7 +1332,7 @@ Failed to reset the device
     - Application then executes in its designated memory region (starting at 0x811400)
     - See [Sections 3.2.2-3.2.3](#322-irt-project-memory-layout) for complete memory layout details
 
-13. **CAM Library Usage and Code Size Optimization:** The example IRT projects include the complete Cryptographic Acceleration Module (CAM) library, which results in a larger code footprint. To optimize memory usage, users can selectively integrate only the specific CAM library functions required for their authentication implementation. By including only the necessary cryptographic functions (e.g., ECDSA verification, SHA-384 hashing), the overall code size can be significantly reduced while maintaining the required security functionality.
+13. **CAM Library Usage and Code Size Optimization:** The example IRT projects include the complete Cryptographic Acceleration Module (CAM) library, which results in a larger code footprint. To optimize memory usage, users can selectively integrate only the specific CAM library functions required for their authentication implementation. By including only the necessary cryptographic functions (e.g., ECDSA verification, SHA&#8209;384 hashing), the overall code size can be significantly reduced while maintaining the required security functionality.
 
 14. **Rate Limiting Storage Protection with FPR1:** Advanced configuration details for the rate limiting mechanism described in [Section 6.7.1 Rate Limiting Overview](#671-rate-limiting-overview).
     - **Storage Address:** 0x87F000 (512KB devices, FPR1ST_START=0x7F) / 0x83F000 (256KB devices, FPR1ST_START=0x3F)
