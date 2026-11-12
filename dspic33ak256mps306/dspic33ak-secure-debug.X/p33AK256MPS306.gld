@@ -5,13 +5,23 @@
  *
  * Modified for IRT (Immutable Root of Trust) Secure Debug:
  *   - IRT Region: 0x800000 to 0x80FFFF (64 KB)
- *     - IRT main: 0x801000 to 0x80FFDF (60 KB - 32 bytes)
+ *     - IRT code: 0x800004 to 0x80FFDF (64 KB - 32 bytes, after the reset vector)
  *     - IRT reserved: 0x80FFE0 to 0x80FFFF (32 bytes - hardware requirement)
- *     - main() and IRT_Main() within IRT region
+ *     - main() is placed by the linker inside the IRT code region
  *   - Application Region: 0x810000 onwards
  *     - Application code starts immediately after IRT region
  *
- * Licensed under the Apache License, Version 2.0
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
 
 
@@ -458,7 +468,8 @@ SECTIONS
 
   /*
   ** Reserved IRT region (last 32 bytes at 0x80FFE0-0x80FFFF)
-  ** This section is intentionally left empty/unused for future use or padding
+  ** The section is empty: the region only keeps these 32 bytes free of IRT code
+  ** (hardware requirement)
   */
   .irt_reserved :
   {
@@ -981,24 +992,22 @@ SECTIONS
 */
 _IRT_REGION_START = 0x800000;
 _IRT_REGION_END   = 0x80FFFF;
-_IRT_SIZE         = _IRT_REGION_END - _IRT_REGION_START + 1;  /* 64 KB */
-_IRT_MAIN_ADDRESS = 0x80A100;
-_MAIN_ADDRESS     = 0x80A000;
-
-/* Application starts immediately after IRT region (no gap required) */
-_APP_START        = 0x810000;
+_IRT_SIZE         = _IRT_REGION_END - _IRT_REGION_START + 1;  /* 64 KB protected region; code gets 64 KB - 32 bytes (last 32 bytes at 0x80FFE0 reserved) */
 
 /*
 ** Build-Time Assertions
+** These compare the MEMORY regions the linker actually used, so they fail the
+** build if the IRT layout drifts. The application starts at 0x810000 (no gap).
 */
-ASSERT((_IRT_MAIN_ADDRESS >= _IRT_REGION_START) && (_IRT_MAIN_ADDRESS <= _IRT_REGION_END),
-       "ERROR: IRT_Main must be within IRT region 0x800000-0x80FFFF")
+/* irt_reserved is only defined in the single-panel memory map */
+#ifndef __DUAL_PARTITION
+ASSERT((ORIGIN(program) >= _IRT_REGION_START) &&
+       ((ORIGIN(program) + LENGTH(program)) <= ORIGIN(irt_reserved)),
+       "ERROR: IRT code must lie inside the IRT region and end before the reserved bytes")
 
-ASSERT((_MAIN_ADDRESS >= _IRT_REGION_START) && (_MAIN_ADDRESS <= _IRT_REGION_END),
-       "ERROR: main must be within IRT region 0x800000-0x80FFFF")
-
-ASSERT(_APP_START >= 0x810000,
-       "ERROR: Application code must start at or after 0x810000 (immediately after IRT region)")
+ASSERT((ORIGIN(irt_reserved) + LENGTH(irt_reserved)) == (_IRT_REGION_END + 1),
+       "ERROR: IRT code plus the reserved bytes must end exactly at the end of the IRT region (0x80FFFF)")
+#endif
 /*
 ** ================= End of Section Map ================
 */

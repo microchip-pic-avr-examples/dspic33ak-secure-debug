@@ -28,7 +28,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 /*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! WARNING !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*/
 #warning "TO ENABLE THE SECURE DEBUG FEATURE, UNCOMMENT THE FOLLOWING LINE IN config_bits.c: #pragma config FWPUCB_WPUCB = 0x5B9B12E4. ONCE THE DEVICE IS PROGRAMMED AND RUN WITH THIS CONFIGURATION ENABLED, DIRECT PROGRAMMING ACCESS TO THE BOARD WILL BE PERMANENTLY DISABLED AND CANNOT BE REVERSED.REFER TO THE README.MD INCLUDED WITH THIS PROJECT FOR IMPORTANT DETAILS BEFORE PROCEEDING."
 
-#include "common.h"
+#include "common/utils/common.h"
 /* cppcheck-suppress misra-c2012-21.6 */
 /* coverity[misra_c_2012_rule_21_6_violation] */
 /* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
@@ -37,6 +37,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #include <stdlib.h>
 #include <stdint.h>
 #include "irt/irt.h"
+#include "mcc_generated_files/spi_client/spi1.h"
 #include "mcc_generated_files/timer/tmr1.h"
 #include "mcc_generated_files/uart/uart1.h"
 
@@ -47,25 +48,27 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
  *
  *          Execution flow:
  *          1. Execute IRT_Secure_Debug_App() for authentication
- *          2. Stop IRT peripherals (TMR1, UART1)
+ *          2. Stop IRT peripherals (SPI1, TMR1, UART1)
  *          3. Relocate IVT to application region
  *          4. Set DONE bit to mark IRT execution complete
- *          5. Jump to application - hardware sets PLCK=1, locking IRT partition
+ *          5. Call the application's reset vector (its __reset) - hardware sets PLCK=1,
+ *             locking IRT partition
  *
  * @return int Never returns - application contains infinite loop.
  *
  * @note DONE bit must be set BEFORE jumping to application.
  * @note All IRT peripherals must be stopped before DONE bit.
- * @note PLCK=1 permanently locks IRT partition read-only.
+ * @note PLCK=1 locks the IRT partition read-only until the next reset.
  */
 int main(void)
 {
     /* Execute secure debug authentication */
     (void) IRT_Secure_Debug_App();
-    (void) printf("\r\n[IRT] Jumping to application at 0x%08X...", (unsigned int)APPLICATION_START_ADDRESS);
+    (void) printf("\r\n[IRT] Jumping to application via reset vector at 0x%08X...", (unsigned int)APPLICATION_RESET_VECTOR_ADDRESS);
 
     /* Stop all IRT peripherals before DONE bit
      * Prevents crash when interrupt fires after IRT lock */
+    SPI1_Close();
     TMR1_Stop();
     UART1_Deinitialize();
 
@@ -81,7 +84,7 @@ int main(void)
 
     /* Set DONE bit - marks IRT execution complete
      * Hardware sets PLCK=1 when first instruction outside IRT is fetched
-     * After PLCK=1: IRT partition permanently locked read-only */
+     * After PLCK=1: IRT partition is locked read-only until the next reset */
     IRTCTRLbits.DONE = 1;
 
     /* NOPs ensure DONE bit propagates through CPU pipeline */
@@ -90,13 +93,17 @@ int main(void)
     asm("nop");
     asm("nop");
 
-    /* Jump to application - one-way transfer, never returns */
-    typedef void (*AppEntryPoint_t)(void);
-    /* MISRA Deviation: Rule 11.6 - Cast required for function pointer */
-    AppEntryPoint_t appEntry = (AppEntryPoint_t)(uintptr_t)APPLICATION_START_ADDRESS;
+    /* Jump to application - one-way transfer, never returns.
+     * The first word of the application's interrupt table holds the address of the
+     * application's __reset, so its C runtime runs before main(). */
+    static void (*volatile const appEntry)(void)
+        __attribute__((address(APPLICATION_RESET_VECTOR_ADDRESS), space(prog), noload));
     appEntry();
 
     /* Unreachable - application never returns */
-    while(1);
+    while(1)
+    {
+        /* Intentionally empty: never reached */
+    }
     return (EXIT_SUCCESS);
 }

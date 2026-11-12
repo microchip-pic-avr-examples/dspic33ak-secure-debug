@@ -35,7 +35,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #include "common/utils/common_strings.h"
 #include "irt.h"
 #include "common/utils/error_codes/error_codes.h"
-#include "../common.h"
+#include "common/utils/common.h"
 #include "../rate_limiting/rate_limiting.h"
 #include "../rate_limiting/rate_limiting_storage.h"
 #include "../timer_manager/timer_manager.h"
@@ -62,7 +62,8 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
  * @details Implements complete challenge-response authentication using ECDSA P-384 digital signatures
  *          with rate limiting and brute-force protection. Called by main() at device reset before
  *          transferring control to the application firmware. Returns to main() which then sets DONE bit
- *          to lock IRT partition and jumps to demo application via function pointer.
+ *          to lock IRT partition and jumps to the application's reset vector (the first word of
+ *          the application's interrupt table, which holds the address of its __reset).
  *
  *          Complete Authentication Flow:
  *          1. Initialize system peripherals (UART, SPI, TRNG, TMR1)
@@ -76,8 +77,8 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
  *             b. If locked, wait and report seconds until unlock
  *             c. Wait for SPI data with 10-second timeout
  *             d. Generate 260-byte random challenge (256-byte TRNG + 4-byte device ID)
- *             e. Compute SHA-384 hash of challenge
- *             f. Transmit hash to debugger via SPI
+ *             e. Transmit 260-byte challenge to debugger via SPI
+ *             f. Compute SHA-384 hash of challenge locally (hash is not transmitted)
  *             g. Receive ECDSA P-384 signature from debugger
  *             h. Verify signature using public key from keystore
  *             i. On verification failure: increment failure counter, save to flash, continue
@@ -86,21 +87,26 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
  *
  * @return Status_E Authentication result:
  *         - STATUS_SUCCESS: Authentication successful or IACT not set (no auth needed).
- *         - STATUS_ERROR_TIMER_INIT_FAILED: Timer manager initialization failed.
- *         - STATUS_ERROR_RATE_LIMIT_LOAD_FAILED: Failed to load rate limit state from flash.
  *         - STATUS_ERROR_TIMEOUT: SPI timeout waiting for debugger data.
  *         - STATUS_ERROR_RNG_FAILED: Random number generation failed.
  *         - STATUS_ERROR_HASH_INIT_FAILED: SHA-384 initialization failed.
  *         - STATUS_ERROR_HASH_UPDATE_FAILED: SHA-384 update failed.
  *         - STATUS_ERROR_HASH_FINAL_FAILED: SHA-384 finalization failed.
- *         - STATUS_ERROR_SIGNATURE_VERIFY_FAILED: ECDSA signature verification failed.
+ *         - STATUS_ERROR_SIGNATURE_VERIFY_FAILED: ECDSA signature verification failed
+ *           (the failed attempt is counted and saved to flash first).
  *         - STATUS_ERROR_KEYSTORE_ACCESS_FAILED: Public key read failed.
+ *         - STATUS_ERROR_MAX_ATTEMPTS_EXCEEDED: The failed attempt reached the maximum and the device is now locked.
+ *         - STATUS_ERROR_NVM_ERASE_FAILED, STATUS_ERROR_NVM_WRITE_FAILED, STATUS_ERROR_NVM_VERIFY_FAILED:
+ *           Saving the rate limit state, or clearing BKBUG, failed.
  *         - STATUS_ERROR_BKBUG_CLEAR_FAILED: Debug bit clear operation failed.
- *         - STATUS_ERROR_RATE_LIMIT_EXCEEDED: Device locked, too many failed attempts.
+ *         - Other codes propagated from the timer manager and rate limiting modules.
  *
- * @note Executes at IRT_MAIN_FUNCTION_ADDRESS in IRT protected region.
- * @note After return, main() sets DONE bit to lock IRT partition (PLCK=1) permanently.
- * @note After DONE bit set, main() jumps to demo application at APPLICATION_START_ADDRESS.
+ * @note A locked device does not return: it waits in the loop until the lockout expires.
+ *
+ * @note Executes in the IRT protected region (0x800000 - 0x80FFFF).
+ * @note After return, main() sets DONE bit to lock IRT partition (PLCK=1) until the next reset.
+ * @note After DONE bit set, main() calls through the application's reset vector at
+ *       APPLICATION_RESET_VECTOR_ADDRESS, so the application's C runtime runs before its main().
  * @note Rate limiting: 3 failed attempts → 20-second lockout, state persists in flash across resets.
  * @note SPI timeout: 10 seconds per authentication attempt before returning to wait state.
  * @note Lockout state automatically resumes across power cycles if timeout not expired.
@@ -119,8 +125,12 @@ Status_E IRT_Secure_Debug_App(void)
 
     if (IRTCTRLbits.IACT != 0U)
     {
+        /* PRQA S 3684 ++ */ /* MISRA Rule 18.8 deviation - array size is a constant macro */
+        /* cppcheck-suppress misra-c2012-18.8 */
         uint8_t randomNumberGenerated[RANDOM_NUMBER_TO_BE_SEND_SIZE_IN_BYTES] = {0};
+        /* cppcheck-suppress misra-c2012-18.8 */
         uint8_t sha384HashData[SHA384_HASH_SIZE_IN_BYTES] = {0};
+        /* PRQA S 3684 -- */
 
         LOG_IRT_INFO("In IACT (Secure Debug Service Mode Entry) mode...");
         /* Initialize timer manager for rate limiting */
@@ -280,7 +290,6 @@ Status_E IRT_Secure_Debug_App(void)
                     return clearStatus;
                 }
 
-                SPI1_Close();
                 LOG_IRT_INFO("Debug mode ready");
                 return STATUS_SUCCESS;
             }
@@ -297,9 +306,9 @@ Status_E IRT_Secure_Debug_App(void)
  *
  * @return Status_E operation result:
  *         - STATUS_SUCCESS: BKBUG bit successfully set in FICD register.
- *         - STATUS_ERROR_TIMEOUT: NVM erase or write timed out.
  *         - STATUS_ERROR_NVM_ERASE_FAILED: Page erase operation failed.
- *         - STATUS_ERROR_BKBUG_SET_FAILED: FICD write operation failed.
+ *         - STATUS_ERROR_NVM_VERIFY_FAILED: Page erase readback verification failed.
+ *         - STATUS_ERROR_BKBUG_SET_FAILED: FICD write operation (or its verification) failed.
  */
 Status_E IRT_SetBKBUG(void)
 {
@@ -323,9 +332,9 @@ Status_E IRT_SetBKBUG(void)
  *
  * @return Status_E operation result:
  *         - STATUS_SUCCESS: BKBUG bit successfully cleared in FICD register.
- *         - STATUS_ERROR_TIMEOUT: NVM erase or write timed out.
  *         - STATUS_ERROR_NVM_ERASE_FAILED: Page erase operation failed.
- *         - STATUS_ERROR_BKBUG_CLEAR_FAILED: FICD write operation failed.
+ *         - STATUS_ERROR_NVM_VERIFY_FAILED: Page erase readback verification failed.
+ *         - STATUS_ERROR_BKBUG_CLEAR_FAILED: FICD write operation (or its verification) failed.
  */
 Status_E IRT_ClearBKBUG(void)
 {

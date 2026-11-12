@@ -5,14 +5,25 @@
  *
  * Modified for IRT (Immutable Root of Trust) Secure Debug:
  *   - IRT Region: 0x800000 to 0x80FFFF (64 KB)
- *     - IRT main: 0x801000 to 0x80FFFF (60 KB)
- *     - main() and IRT_Main() within IRT region
- *   - Gap: 0x810000 to 0x8100FF (256 bytes - safety buffer)
- *   - Application Region: 0x810100 onwards
- *     - Application IVT at 0x810100 (aligned)
- *     - Application code at 0x811100
+ *     - IRT code: 0x800004 to 0x80FFDF (64 KB - 32 bytes, after the reset vector)
+ *     - IRT reserved: 0x80FFE0 to 0x80FFFF (32 bytes - hardware requirement)
+ *     - main() is placed by the linker inside the IRT code region
+ *   - Application Region: 0x810000 onwards (no gap after the IRT region)
+ *     - Application IVT at 0x810000
+ *     - Application code from 0x811000 (see the demo application project's linker script)
+ *   - Rate-limit storage (FPR1, IRT-write-only): 0x87E000 to 0x87FFFF (2 x 4 KB pages)
  *
- * Licensed under the Apache License, Version 2.0
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
 
 
@@ -86,7 +97,6 @@ MEMORY
    * IRT MEMORY LAYOUT
    * ================================================================== */
 
-  /* IRT uses standard 'program' region like 512MPS506 */
 #if __XC16_VERSION__ < 3020
   program (xr)       : ORIGIN = 0x801000,      LENGTH = 0xEFE0    /* IRT code from 0x801000 to 0x80FFDF - 60KB - 32 bytes */
   irt_reserved       : ORIGIN = 0x80FFE0,      LENGTH = 0x20      /* Reserved 32 bytes at end of IRT region */
@@ -323,7 +333,8 @@ SECTIONS
 
   /*
   ** Reserved IRT region (last 32 bytes at 0x80FFE0-0x80FFFF)
-  ** This section is intentionally left empty/unused for future use or padding
+  ** The section is empty: the region only keeps these 32 bytes free of IRT code
+  ** (hardware requirement)
   */
   .irt_reserved :
   {
@@ -577,17 +588,22 @@ SECTIONS
 */
 _IRT_REGION_START = 0x800000;
 _IRT_REGION_END   = 0x80FFFF;
-_IRT_SIZE         = _IRT_REGION_END - _IRT_REGION_START + 1;  /* 64 KB */
-_GAP_START        = 0x810000;
-_GAP_END          = 0x8100FF;
-_GAP_SIZE         = _GAP_END - _GAP_START + 1;  /* 256 bytes */
-_APP_START        = 0x810100;
+_IRT_SIZE         = _IRT_REGION_END - _IRT_REGION_START + 1;  /* 64 KB protected region; code gets 64 KB - 32 bytes (last 32 bytes at 0x80FFE0 reserved) */
 
 /*
 ** Build-Time Assertions
+** These compare the MEMORY regions the linker actually used, so they fail the
+** build if the IRT layout drifts. The application starts at 0x810000 (no gap).
 */
-ASSERT(_APP_START >= 0x810100,
-       "ERROR: Application code must start at or after 0x810100 (after 256-byte gap)")
+/* irt_reserved is only defined in the single-panel memory map */
+#ifndef __DUAL_PARTITION
+ASSERT((ORIGIN(program) >= _IRT_REGION_START) &&
+       ((ORIGIN(program) + LENGTH(program)) <= ORIGIN(irt_reserved)),
+       "ERROR: IRT code must lie inside the IRT region and end before the reserved bytes")
+
+ASSERT((ORIGIN(irt_reserved) + LENGTH(irt_reserved)) == (_IRT_REGION_END + 1),
+       "ERROR: IRT code plus the reserved bytes must end exactly at the end of the IRT region (0x80FFFF)")
+#endif
 /*
 ** ================= End of Section Map ================
 */

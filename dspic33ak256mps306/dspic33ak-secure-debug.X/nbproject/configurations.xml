@@ -111,9 +111,9 @@
                      projectFiles="true">
         <itemPath>timer_manager/timer_manager.h</itemPath>
       </logicalFolder>
-      <itemPath>common.h</itemPath>
       <itemPath>../../common/utils/common_strings.h</itemPath>
       <itemPath>../../common/utils/debug_log.h</itemPath>
+      <itemPath>../../common/utils/common.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -255,7 +255,7 @@
         <targetDevice>dsPIC33AK256MPS306</targetDevice>
         <targetHeader></targetHeader>
         <targetPluginBoard></targetPluginBoard>
-        <platformTool>PK5Tool</platformTool>
+        <platformTool>pkob4hybrid</platformTool>
         <languageToolchain>XCDSC</languageToolchain>
         <languageToolchainVersion>3.31.00</languageToolchainVersion>
         <platform>3</platform>
@@ -545,6 +545,8 @@
         <property key="memories.programmemory" value="true"/>
         <property key="memories.programmemory.ranges" value="800000-83ffff"/>
         <property key="poweroptions.powerenable" value="false"/>
+        <property key="programmerToGoFilePath"
+                  value="C:/MyWorkSpace/Projects/Secure_Debug/dspic33ak-secure-debug/dspic33ak256mps306/dspic33ak-secure-debug.X/debug/default/dspic33ak-secure-debug_ptg"/>
         <property key="programmerToGoImageName" value="dspic33ak-secure-debug_ptg"/>
         <property key="programoptions.donoteraseauxmem" value="false"/>
         <property key="programoptions.eraseb4program" value="true"/>
@@ -825,6 +827,8 @@
                   value="${memories.instruction.ram.ranges}"/>
         <property key="memories.programmemory" value="true"/>
         <property key="memories.programmemory.ranges" value="800000-83ffff"/>
+        <property key="programmerToGoFilePath"
+                  value="C:/MyWorkSpace/Projects/Secure Debug/Vineet Latest/Blue_Ridge/dspic33ak-secure-debug.X/debug/default/dspic33ak-secure-debug_ptg"/>
         <property key="programoptions.donoteraseauxmem" value="false"/>
         <property key="programoptions.eraseb4program" value="true"/>
         <property key="programoptions.pgmentry.voltage" value="high"/>

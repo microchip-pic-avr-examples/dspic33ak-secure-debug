@@ -42,17 +42,22 @@ extern "C" {
 
 /**
  * @brief Flash storage address for rate limiting state (Slot A).
- * @details Located at 0x87F000 in application region, far from active code.
- *          Slot B follows immediately after (0x87F100).
+ * @details Located at 0x87E000, the first 4KB erase page of the 8KB protected
+ *          FPR1 region (0x87E000 - 0x87FFFF).
+ *          dsPIC33AK512MPS512 / dsPIC33AK512MPS506: 512KB flash ends at 0x880000.
+ *          Slot A: 0x87E000 (page 0x7E), Slot B: 0x87F000 (page 0x7F).
+ *          Each slot owns its own 4KB erase page.
  */
-#define RATE_LIMIT_FLASH_ADDRESS 0x87F000U
+#define RATE_LIMIT_FLASH_ADDRESS 0x87E000U
 
 /**
  * @brief Flash storage address for rate limiting state (Slot B - ping-pong).
  * @details Second storage slot for power-loss protection.
- *          Page aligned for erase operations (256-byte page size).
+ *          Located at 0x87F000, the last 4KB page of flash (ends at 0x87FFFF).
+ *          Separate erase page from Slot A, so erasing one slot never
+ *          destroys the other.
  */
-#define RATE_LIMIT_FLASH_ADDRESS_SLOT_B 0x87F100U
+#define RATE_LIMIT_FLASH_ADDRESS_SLOT_B 0x87F000U
 
 /**
  * @brief Magic word identifying valid rate limit flash structure.
@@ -73,6 +78,7 @@ extern "C" {
  * @brief Persistent authentication state structure stored in flash with integrity protection.
  * @details Uses ping-pong buffering with sequence counter to survive power loss during writes.
  *          CRC32 checksum detects corruption. Magic word distinguishes first boot from corruption.
+ *          All fields are uint32_t for natural alignment (no padding issues).
  */
 typedef struct {
     uint32_t magic;           ///< Magic word (0x524C4D47 "RLMG") - identifies valid structure

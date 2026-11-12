@@ -36,14 +36,15 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
  * @brief Erases one page of NVM flash memory with verification.
  * @details Configures NVM controller for page erase mode, sets target address,
  *          initiates erase, waits for completion, checks hardware error flags,
- *          and performs readback verification to ensure erase succeeded.
+ *          and reads back the whole page (NVM_PAGE_SIZE_WORDS words, from the
+ *          page base) to ensure every word is erased.
  *
  * @param[in] address Physical address of NVM page to erase (uint32_t).
  *
  * @return Status_E result:
  *         - STATUS_SUCCESS: Page erased successfully and verified.
  *         - STATUS_ERROR_NVM_ERASE_FAILED: Hardware error flag set or WREN cleared.
- *         - STATUS_ERROR_NVM_VERIFY_FAILED: Readback verification failed.
+ *         - STATUS_ERROR_NVM_VERIFY_FAILED: A word in the page did not read 0xFFFFFFFF.
  */
 Status_E NVM_PageErase(uint32_t address) {
     Status_E nvmReturnStatus = STATUS_SUCCESS;
@@ -65,11 +66,17 @@ Status_E NVM_PageErase(uint32_t address) {
         nvmReturnStatus=STATUS_ERROR_NVM_ERASE_FAILED;
     }
 
-    // Readback verification - erased memory should read 0xFFFFFFFF
+    // Readback verification - every word of the erased page must read 0xFFFFFFFF.
+    // The hardware erases the whole page containing 'address', so verify from the page base.
     if (nvmReturnStatus == STATUS_SUCCESS) {
-        uint32_t readback = *(volatile uint32_t*)address;
-        if (readback != 0xFFFFFFFFU) {
-            nvmReturnStatus = STATUS_ERROR_NVM_VERIFY_FAILED;
+        uint32_t pageBase = address & ~(NVM_PAGE_SIZE_BYTES - 1U);
+        const volatile uint32_t *pageWords = (const volatile uint32_t *)pageBase;
+
+        for (uint32_t i = 0U; i < NVM_PAGE_SIZE_WORDS; i++) {
+            if (pageWords[i] != 0xFFFFFFFFU) {
+                nvmReturnStatus = STATUS_ERROR_NVM_VERIFY_FAILED;
+                break;
+            }
         }
     }
 
@@ -80,8 +87,8 @@ Status_E NVM_PageErase(uint32_t address) {
  * @brief Writes 128 bits (4 x 32-bit words) to NVM flash with verification.
  * @details Loads four 32-bit words into NVMDATA0-NVMDATA3, configures NVM for
  *          word write mode (0x4001), sets address, initiates write, waits for
- *          completion, checks hardware error flags, and performs readback
- *          verification to ensure write succeeded.
+ *          completion, checks hardware error flags, and reads back all four
+ *          words to ensure the write succeeded.
  *
  * @param[in] address Destination NVM address for 128-bit write (uint32_t).
  * @param[in] data1 First 32-bit word (MSB) to write (uint32_t).
@@ -92,7 +99,7 @@ Status_E NVM_PageErase(uint32_t address) {
  * @return Status_E result:
  *         - STATUS_SUCCESS: 128-bit word written successfully and verified.
  *         - STATUS_ERROR_NVM_WRITE_FAILED: Hardware error flag set or WREN cleared.
- *         - STATUS_ERROR_NVM_VERIFY_FAILED: Readback verification failed.
+ *         - STATUS_ERROR_NVM_VERIFY_FAILED: Any readback word differs from the data written.
  */
 Status_E NVM_WordWrite(uint32_t address, uint32_t data1, uint32_t data2, uint32_t data3, uint32_t data4) {
     Status_E nvmReturnStatus = STATUS_SUCCESS;
@@ -118,10 +125,14 @@ Status_E NVM_WordWrite(uint32_t address, uint32_t data1, uint32_t data2, uint32_
         nvmReturnStatus= STATUS_ERROR_NVM_WRITE_FAILED;
     }
 
-    // Readback verification - verify the first word was written correctly
+    // Readback verification - all four 32-bit words of the 128-bit write must match
     if (nvmReturnStatus == STATUS_SUCCESS) {
-        uint32_t readback = *(volatile uint32_t*)address;
-        if (readback != data1) {
+        const volatile uint32_t *writtenWords = (const volatile uint32_t *)address;
+
+        if ((writtenWords[0] != data1) ||
+            (writtenWords[1] != data2) ||
+            (writtenWords[2] != data3) ||
+            (writtenWords[3] != data4)) {
             nvmReturnStatus = STATUS_ERROR_NVM_VERIFY_FAILED;
         }
     }
