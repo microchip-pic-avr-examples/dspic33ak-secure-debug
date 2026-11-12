@@ -94,19 +94,20 @@ pipeline {
 		
 		
 		//MisraCheck code analysis
-        stage('MISRA Check') {
+        stage('MISRA Check Premium Analysis') {
             steps {
                 script {
-				    misraCheck(
+                    misraCheckPremium([
                         sourceProjectPath: "${env.MPLABX_PROJECT_SOURCE}",
+                        misraVersion: '2025'
 						excludePattern : "*.pem,*.json,*.sh,*.py,*.bat",
 						excludePath : "*/ecdsaKeys/,*/lib/",
                         includeArchivePattern : "*.c"
-                    )
+                    ])
                 }
             }
         }
-        
+
         // Validate main.json file
 		stage('Validate main.json') {            
             steps {

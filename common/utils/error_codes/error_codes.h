@@ -86,10 +86,10 @@ typedef enum {
     STATUS_ERROR_NONCE_INVALID = 0x0F,
     /** @brief Public key verification failed. */
     STATUS_ERROR_PUBKEY_INVALID = 0x10,
-    /** @brief Debug access already granted. */
+    /** @brief Debug access already enabled. */
     STATUS_ERROR_DEBUG_ALREADY_ENABLED = 0x11,
 
-    /* Memory & Storage Errors (0x12 - 0x17) */
+    /* Memory & Storage Errors (0x12 - 0x16) */
     /** @brief Non-volatile memory (NVM) erase operation failed. */
     STATUS_ERROR_NVM_ERASE_FAILED = 0x12,
     /** @brief Non-volatile memory (NVM) write operation failed. */
@@ -100,40 +100,42 @@ typedef enum {
     STATUS_ERROR_KEYSTORE_ACCESS_FAILED = 0x15,
     /** @brief Buffer overflow detected. */
     STATUS_ERROR_BUFFER_OVERFLOW = 0x16,
-    /** @brief NVM operation verification failed - readback mismatch. */
-    STATUS_ERROR_NVM_VERIFY_FAILED = 0x17,
 
-    /* Parameter Validation Errors (0x18 - 0x1C) */
+    /* Parameter Validation Errors (0x17 - 0x1B) */
     /** @brief NULL pointer passed as argument. */
-    STATUS_ERROR_NULL_POINTER = 0x18,
+    STATUS_ERROR_NULL_POINTER = 0x17,
     /** @brief Invalid parameter value. */
-    STATUS_ERROR_INVALID_PARAMETER = 0x19,
+    STATUS_ERROR_INVALID_PARAMETER = 0x18,
     /** @brief Parameter out of valid range. */
-    STATUS_ERROR_PARAM_OUT_OF_RANGE = 0x1A,
+    STATUS_ERROR_PARAM_OUT_OF_RANGE = 0x19,
     /** @brief Offset exceeds valid range. */
-    STATUS_ERROR_OFFSET_OUT_OF_RANGE = 0x1B,
+    STATUS_ERROR_OFFSET_OUT_OF_RANGE = 0x1A,
     /** @brief Length exceeds maximum allowed. */
-    STATUS_ERROR_LENGTH_EXCEEDS_MAX = 0x1C,
+    STATUS_ERROR_LENGTH_EXCEEDS_MAX = 0x1B,
 
-    /* IRT System Errors (0x1D - 0x21) */
+    /* IRT System Errors (0x1C - 0x20) */
     /** @brief IRT not in IACT (Interactive mode) state. */
-    STATUS_ERROR_NOT_IN_IACT_MODE = 0x1D,
+    STATUS_ERROR_NOT_IN_IACT_MODE = 0x1C,
     /** @brief BKBUG clear operation failed. */
-    STATUS_ERROR_BKBUG_CLEAR_FAILED = 0x1E,
+    STATUS_ERROR_BKBUG_CLEAR_FAILED = 0x1D,
     /** @brief BKBUG set operation failed. */
-    STATUS_ERROR_BKBUG_SET_FAILED = 0x1F,
+    STATUS_ERROR_BKBUG_SET_FAILED = 0x1E,
     /** @brief IRT initialization failed. */
-    STATUS_ERROR_IRT_INIT_FAILED = 0x20,
+    STATUS_ERROR_IRT_INIT_FAILED = 0x1F,
     /** @brief Power initialization failed. */
-    STATUS_ERROR_POWER_INIT_FAILED = 0x21,
+    STATUS_ERROR_POWER_INIT_FAILED = 0x20,
 
-    /* Timeout & Resource Errors (0x22 - 0x24) */
+    /* Timeout & Resource Errors (0x21 - 0x23) */
     /** @brief Operation timeout exceeded. */
-    STATUS_ERROR_TIMEOUT = 0x22,
+    STATUS_ERROR_TIMEOUT = 0x21,
     /** @brief Resource temporarily unavailable. */
-    STATUS_ERROR_RESOURCE_BUSY = 0x23,
+    STATUS_ERROR_RESOURCE_BUSY = 0x22,
     /** @brief Watchdog timer triggered. */
-    STATUS_ERROR_WATCHDOG_TIMEOUT = 0x24,
+    STATUS_ERROR_WATCHDOG_TIMEOUT = 0x23,
+
+    /* Added after the original codes: appended so existing values stay stable (0x24+) */
+    /** @brief NVM operation verification failed - readback mismatch. */
+    STATUS_ERROR_NVM_VERIFY_FAILED = 0x24,
 
     /* Unknown/Generic Errors */
     /** @brief Unknown or unspecified error. */

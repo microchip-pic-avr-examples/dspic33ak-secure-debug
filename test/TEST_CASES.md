@@ -8,6 +8,7 @@
    - [1.2 Hash Generation Tests](#12-hash-generation-tests)
    - [1.3 Digital Signature Verification Tests](#13-digital-signature-verification-tests)
    - [1.4 Rate Limiting Tests](#14-rate-limiting-tests)
+   - [1.7 Rate Limiting Flash Storage Tests](#17-rate-limiting-flash-storage-tests-power-glitch-protection)
    - [1.5 Timer Manager Tests](#15-timer-manager-tests)
    - [1.6 BKBUG Management Tests](#16-bkbug-management-tests)
 3. [Integration Tests](#integration-tests)
@@ -82,12 +83,12 @@
 1. Erase target page
 2. Write word(s) to NVM
 3. Verify return status is `STATUS_SUCCESS`
-4. Read back written data
-5. Verify data integrity
+4. Read back all four 32-bit words of the 128-bit write
+5. Verify each word matches the data written
 
 **Expected Result:** Word written successfully  
-**Pass Criteria:** Status = STATUS_SUCCESS, data verified correct  
-**Test Status:** ✅ PASS (3 assertions)
+**Pass Criteria:** Status = STATUS_SUCCESS, all four words verified correct  
+**Test Status:** ✅ PASS (6 assertions)  
 
 #### TC-NVM-005: Word Write Hardware Error Detection
 **Objective:** Verify hardware error detection during write  
@@ -103,13 +104,14 @@
 #### TC-NVM-006: Word Write Verification Failure
 **Objective:** Verify write verification failure handling  
 **Test Steps:**
-1. Perform word write
-2. Simulate verification failure (readback mismatch)
-3. Verify error handling
+1. Erase the test area
+2. Write four distinct values in one 128-bit write
+3. Read back all four words
+4. Verify each word matches (a readback mismatch in any word returns `STATUS_ERROR_NVM_VERIFY_FAILED`)
 
-**Expected Result:** Returns verification failed error  
-**Pass Criteria:** Proper error detection  
-**Test Status:** ✅ PASS (1 assertion)
+**Expected Result:** Write succeeds and all four words read back correctly  
+**Pass Criteria:** Status = STATUS_SUCCESS, four words verified  
+**Test Status:** ✅ PASS (4 assertions)  
 
 #### TC-NVM-007: WREN Flag Check on Erase
 **Objective:** Verify WREN (Write Enable) flag is set during erase  
@@ -143,21 +145,33 @@
 5. Verify data integrity for all writes
 
 **Expected Result:** All operations complete successfully  
-**Pass Criteria:** All status codes = STATUS_SUCCESS, all data verified  
-**Test Status:** ✅ PASS (5 assertions)
+**Pass Criteria:** All status codes = STATUS_SUCCESS, all eight words of both writes verified  
+**Test Status:** ✅ PASS (11 assertions)  
 
 #### TC-NVM-010: Error Code Validation
-**Objective:** Verify correct error codes returned for various failure scenarios  
-**Test Steps:**
-1. Test NULL pointer handling
-2. Test invalid parameter handling
-3. Test hardware error conditions
-4. Test verification failures
-5. Verify each returns correct error code
+**Objective:** Verify the error code values are stable and have messages  
+**Test Steps:**  
+1. Check `STATUS_ERROR_NVM_ERASE_FAILED` = 0x12 and `STATUS_ERROR_NVM_WRITE_FAILED` = 0x13
+2. Check `STATUS_ERROR_NVM_VERIFY_FAILED` = 0x24 (appended after the original codes)
+3. Check `STATUS_ERROR_NULL_POINTER` = 0x17 and `STATUS_ERROR_WATCHDOG_TIMEOUT` = 0x23 are unchanged
+4. Check message and name lookups return non-NULL for `STATUS_ERROR_NVM_VERIFY_FAILED`
 
-**Expected Result:** Correct error codes for each scenario  
-**Pass Criteria:** All error codes match expected values  
-**Test Status:** ✅ PASS (5 assertions)
+**Expected Result:** Error codes keep their original values; the new code is appended  
+**Pass Criteria:** All values match, lookups non-NULL  
+**Test Status:** ✅ PASS (7 assertions)  
+
+#### TC-NVM-011: Page Erase Clears Whole Page
+**Objective:** Verify a page erase clears every word of the 4 KB page  
+**Test Steps:**  
+1. Erase the 4 KB test page
+2. Program one 128-bit word at the start, the middle and the last position of the page
+3. Verify the three programmed words differ from the erased state
+4. Erase the page again
+5. Read back all 1024 words and count any that are not 0xFFFFFFFF
+
+**Expected Result:** No word in the page remains programmed  
+**Pass Criteria:** All status codes = STATUS_SUCCESS, zero words not erased  
+**Test Status:** ✅ PASS (9 assertions)  
 
 ---
 
@@ -484,16 +498,17 @@
 
 #### TC-RLS-001: First Boot Detection
 **Objective:** Verify first boot detection when flash is uninitialized  
-**Prerequisites:** Clean flash (never initialized)  
-**Test Steps:**
-1. Read flash at rate limiting storage addresses
-2. Verify magic word not present
-3. Call first boot initialization
-4. Verify default state initialized
+**Prerequisites:** None (the test erases both slot pages itself)  
+**Test Steps:**  
+1. Erase both slot pages
+2. Read both slots and verify they are erased
+3. Load the state with the output buffer pre-filled with 0xA5
+4. Verify the state is unlocked with zero attempts and zero timestamp
 
-**Expected Result:** First boot detected, defaults set  
-**Pass Criteria:** Magic word written, default values set  
-**Test Status:** ⏭️ SKIP (requires clean flash, manual test only)
+**Expected Result:** Erased slots are treated as first boot  
+**Pass Criteria:** Load returns STATUS_SUCCESS, unlocked, zero attempts  
+**Test Status:** ✅ PASS (8 assertions)  
+**Note:** An erased pair after the device has been provisioned is indistinguishable from first boot (no provisioning marker yet); this is an open issue.  
 
 #### TC-RLS-002: Magic Word Validation
 **Objective:** Verify magic word validation in stored state  
@@ -547,67 +562,66 @@
 
 #### TC-RLS-006: Ping-Pong Slot Alternation
 **Objective:** Verify ping-pong buffer alternates slots correctly  
-**Test Steps:**
-1. Save state (writes to slot A)
-2. Verify slot A active
-3. Save state again (writes to slot B)
-4. Verify slot B active
-5. Continue multiple saves
-6. Verify correct alternation
-7. Verify both slots updated
+**Test Steps:**  
+1. Restore a clean state (slot A holds sequence 1, slot B erased)
+2. Save six times with different values
+3. After each save, read both slots directly from flash
+4. Verify the newest record holds the value just saved
+5. Verify the newest slot switched on every save
+6. Verify both slots finish valid with different sequence numbers
+7. Load and verify the newest value is returned
 
 **Expected Result:** Slots alternate on each save  
-**Pass Criteria:** A→B→A→B pattern confirmed  
-**Test Status:** ✅ PASS (7 assertions)
+**Pass Criteria:** A→B→A→B pattern confirmed from the flash contents  
+**Test Status:** ✅ PASS (28 assertions)  
 
 #### TC-RLS-007: Sequence Number Increment
 **Objective:** Verify sequence number increments on each save  
-**Test Steps:**
-1. Save state (seq = N)
-2. Load and verify seq = N
-3. Save state (seq = N+1)
-4. Load and verify seq = N+1
-5. Repeat multiple times
-6. Verify monotonic increase
+**Test Steps:**  
+1. Restore a clean state
+2. Save five times
+3. After each save, read both slots from flash and take the highest valid sequence number
+4. Verify it is non-zero and exactly one higher than after the previous save
 
-**Expected Result:** Sequence increments each save  
-**Pass Criteria:** Seq numbers strictly increasing  
-**Test Status:** ✅ PASS (5 assertions)
+**Expected Result:** Sequence increments by one on each save  
+**Pass Criteria:** Highest sequence number rises by exactly 1 each time  
+**Test Status:** ✅ PASS (14 assertions)  
 
 #### TC-RLS-008: Fail-Closed on Corruption
-**Objective:** Verify system fails closed if corruption detected  
-**Test Steps:**
-1. Corrupt stored data (both slots)
-2. Attempt to load state
-3. Verify load fails
-4. Verify system defaults to locked/safe state
+**Objective:** Verify system fails closed if corruption is detected after provisioning  
+**Test Steps:**  
+1. Verify NULL arguments to load and save return `STATUS_ERROR_NULL_POINTER`
+2. Save twice so both slots hold a valid record
+3. Corrupt the CRC of both slots (one bit flipped, other fields unchanged)
+4. Verify both slots now fail validation
+5. Load the state
+6. Verify the state is `LOCKED_STATE` with `MAX_AUTH_ATTEMPTS` failed attempts
 
 **Expected Result:** Corruption detected, fail-closed  
-**Pass Criteria:** System enters safe locked state  
-**Test Status:** ✅ PASS (2 assertions)
+**Pass Criteria:** Load returns a locked state with the maximum number of attempts  
+**Test Status:** ✅ PASS (12 assertions)  
 
 #### TC-RLS-009: Flash Address Validation
 **Objective:** Verify flash addresses are valid  
-**Test Steps:**
-1. Check slot A address is in valid flash range
-2. Check slot B address is in valid flash range
-3. Verify addresses don't overlap with other regions
-4. Verify addresses properly aligned
+**Test Steps:**  
+1. Check slot A is at 0x83E000 and slot B at 0x83F000 (256 KB device; the two 4 KB pages of the FPR1 region)
+2. Check the slots are exactly 0x1000 bytes apart
+3. Check each slot starts on a 4 KB page boundary
+4. Check one slot record fits inside its page
 
-**Expected Result:** All addresses valid  
-**Pass Criteria:** Addresses within flash bounds, no overlap  
-**Test Status:** ✅ PASS (3 assertions)
+**Expected Result:** Each slot owns its own erase page  
+**Pass Criteria:** Addresses, spacing and alignment match  
+**Test Status:** ✅ PASS (6 assertions)  
 
 #### TC-RLS-010: Structure Size Validation
 **Objective:** Verify structure fits in allocated flash  
-**Test Steps:**
-1. Check sizeof(RateLimitState) ≤ slot size
-2. Verify proper alignment
-3. Verify no padding issues
+**Test Steps:**  
+1. Check sizeof(RATE_LIMIT_FLASH_STORAGE) is below the 4 KB erase page
+2. Check it is exactly 32 bytes (8 words, two 128-bit writes)
 
 **Expected Result:** Structure fits correctly  
 **Pass Criteria:** Size validation passes  
-**Test Status:** ✅ PASS (2 assertions)
+**Test Status:** ✅ PASS (2 assertions)  
 
 #### TC-RLS-011: Multiple Lock/Unlock Cycles
 **Objective:** Verify repeated lock/unlock cycles work correctly  
@@ -635,8 +649,34 @@
 5. Verify error handling
 
 **Expected Result:** NVM errors handled gracefully  
-**Pass Criteria:** Errors detected and reported  
-**Test Status:** ✅ PASS (1 assertion)
+**Pass Criteria:** A normal save returns STATUS_SUCCESS and leaves a valid slot  
+**Test Status:** ✅ PASS (2 assertions)  
+
+#### TC-RLS-013: Slot Pages Are Independent
+**Objective:** Verify erasing one slot's page does not damage the other slot  
+**Test Steps:**  
+1. Restore a clean state, save once so both slots are valid
+2. Erase slot A's page
+3. Verify slot A reads erased
+4. Verify slot B is byte-for-byte unchanged and still valid
+5. Load the state and verify it returns slot B's data
+
+**Expected Result:** The other slot survives an erase of one slot  
+**Pass Criteria:** Slot B unchanged, load returns slot B's values  
+**Test Status:** ✅ PASS (9 assertions)  
+
+#### TC-RLS-014: Single Corrupt Slot Falls Back
+**Objective:** Verify a corrupt newest slot falls back to the older valid slot without failing closed  
+**Test Steps:**  
+1. Restore a clean state and save twice so both slots are valid
+2. Corrupt the CRC of the newest slot only
+3. Load the state
+4. Verify the older slot's values are returned
+5. Verify the state is not locked
+
+**Expected Result:** Older valid slot is used  
+**Pass Criteria:** Older record returned, device not locked  
+**Test Status:** ✅ PASS (8 assertions)  
 
 ---
 
@@ -1516,26 +1556,26 @@ Consider using:
 
 | Module | Unit Tests (Implemented) | Integration Tests | Security Tests | Total |
 |--------|--------------------------|-------------------|---------------|-------|
-| NVM Operations | 10 ✅ | 1 | 0 | 11 |
+| NVM Operations | 11 ✅ | 1 | 0 | 12 |
 | RNG | 5 ✅ | 1 | 1 | 7 |
 | Hash | 7 ✅ | 1 | 1 | 9 |
 | Signature | 5 | 1 | 3 | 9 |
 | Rate Limiting | 10 ✅ | 1 | 1 | 12 |
-| Rate Limiting Flash | 12 ✅ | 0 | 0 | 12 |
+| Rate Limiting Flash | 14 ✅ | 0 | 0 | 14 |
 | Timer Manager | 12 ✅ | 0 | 0 | 12 |
 | BKBUG | 4 | 0 | 0 | 4 |
 | IRT Main | 0 | 6 | 0 | 6 |
 | Crypto Integration | 0 | 2 | 0 | 2 |
 | Hardware | 0 | 8 | 0 | 8 |
 | End-to-End | 0 | 0 | 5 | 5 |
-| **TOTAL** | **65 (56 ✅)** | **21** | **11** | **97** |
+| **TOTAL** | **68 (59 ✅)** | **21** | **11** | **100** |
 
 **Latest Test Execution Results:**
-- **112 automated tests implemented** (6 test suites)
-- **55 tests passed** ✅
+- **59 automated tests implemented** (6 test suites, run on the dsPIC33AK256MPS306)
+- **59 tests passed** ✅
 - **0 tests failed** ❌
-- **1 test skipped** ⏭️ (TC-RLS-001 requires clean flash)
-- **143 total assertions**
+- **0 tests skipped / 0 blocked**
+- **235 total assertions**
 - **Test report**: See `UnitTestCase_Report.md` for detailed results
 
 ---
@@ -1545,6 +1585,7 @@ Consider using:
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-07-28 | Test Team | Initial test case creation |
+| 1.1 | 2026-11-05 | Test Team | Rate-limit slots moved to separate 4 KB pages (0x83E000/0x83F000); NVM write/erase now verified over the full range; error codes restored to original values with `NVM_VERIFY_FAILED` appended (0x24); storage tests now read the slots directly; added TC-NVM-011, TC-RLS-013, TC-RLS-014; 59 tests / 235 assertions pass on target |
 
 ---
 
@@ -1552,12 +1593,16 @@ Consider using:
 
 Refer to `error_codes.h` for complete error code definitions:
 - `STATUS_SUCCESS` = 0x00
-- `STATUS_ERROR_NULL_POINTER` = 0x01
-- `STATUS_ERROR_RNG_FAILED` = 0x10
-- `STATUS_ERROR_HASH_INIT_FAILED` = 0x20
-- `STATUS_ERROR_SIGNATURE_VERIFY_FAILED` = 0x30
-- `STATUS_ERROR_AUTH_LOCKED` = 0x40
-- `STATUS_ERROR_TIMEOUT` = 0x50
+- `STATUS_ERROR_SPI_TIMEOUT` = 0x01
+- `STATUS_ERROR_HASH_INIT_FAILED` = 0x06
+- `STATUS_ERROR_RNG_FAILED` = 0x09
+- `STATUS_ERROR_SIGNATURE_VERIFY_FAILED` = 0x0B
+- `STATUS_ERROR_AUTH_LOCKED` = 0x0C
+- `STATUS_ERROR_NVM_ERASE_FAILED` = 0x12
+- `STATUS_ERROR_NULL_POINTER` = 0x17
+- `STATUS_ERROR_TIMEOUT` = 0x21
+- `STATUS_ERROR_WATCHDOG_TIMEOUT` = 0x23
+- `STATUS_ERROR_NVM_VERIFY_FAILED` = 0x24 (appended; existing codes unchanged)
 - And more...
 
 ## Appendix B: Test Execution Checklist

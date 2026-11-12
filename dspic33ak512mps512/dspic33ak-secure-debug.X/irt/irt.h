@@ -49,25 +49,28 @@ extern "C" {
  *          Authentication Flow:
  *          1. Check IACT mode and initialize peripherals
  *          2. Generate 260-byte random challenge using TRNG (256-byte random + 4-byte device ID)
- *          3. Compute SHA-384 hash of challenge
- *          4. Transmit hash to debugger via SPI
+ *          3. Transmit 260-byte challenge to debugger via SPI
+ *          4. Compute SHA-384 hash of challenge locally (hash is not transmitted)
  *          5. Receive signed response from debugger
  *          6. Verify ECDSA P-384 signature using stored public key
  *          7. Check rate limiting (max 3 failed attempts, 20s lockout)
  *          8. Grant/deny debug access based on verification result
  *
  * @return Status_E authentication result:
- *         - STATUS_SUCCESS: Authentication successful, debug access granted.
- *         - STATUS_ERROR_NOT_IN_IACT_MODE: IACT bit not set, not in interactive mode.
+ *         - STATUS_SUCCESS: Authentication successful and debug access granted, or the
+ *           device is not in IACT mode and no authentication is needed.
+ *         - STATUS_ERROR_TIMEOUT: SPI timeout waiting for debugger data.
  *         - STATUS_ERROR_RNG_FAILED: Random number generation failed.
  *         - STATUS_ERROR_HASH_*_FAILED: Hash operation failed.
- *         - STATUS_ERROR_SIGNATURE_VERIFY_FAILED: Signature verification failed.
- *         - STATUS_ERROR_RATE_LIMIT_EXCEEDED: Too many failed attempts, locked out.
- *         Other error codes from dependent modules.
+ *         - STATUS_ERROR_SIGNATURE_VERIFY_FAILED: Signature verification failed
+ *           (the failed attempt is counted and saved to flash first).
+ *         - STATUS_ERROR_MAX_ATTEMPTS_EXCEEDED: The failed attempt reached the maximum; device now locked.
+ *         Other error codes from dependent modules (see irt.c for the complete list).
  *
- * @note Called from main() at device reset. Runs in IRT region at IRT_MAIN_FUNCTION_ADDRESS.
+ * @note Called from main() at device reset. Runs in the IRT protected region (0x800000 - 0x80FFFF).
  * @note Rate limiting: 3 failed attempts trigger 20-second lockout, state persists in flash across resets.
  * @note SPI timeout is 10 seconds per authentication attempt.
+ * @note A locked device does not return; it waits until the lockout expires.
  * @see main()
  * @see IRT_SetBKBUG()
  * @see IRT_ClearBKBUG()
@@ -81,9 +84,9 @@ Status_E IRT_Secure_Debug_App(void);
  *
  * @return Status_E BKBUG set operation result:
  *         - STATUS_SUCCESS: BKBUG bit successfully set in FICD.
- *         - STATUS_ERROR_TIMEOUT: NVM erase or write operation timed out.
  *         - STATUS_ERROR_NVM_ERASE_FAILED: NVM page erase failed.
- *         - STATUS_ERROR_BKBUG_SET_FAILED: NVM write operation failed.
+ *         - STATUS_ERROR_NVM_VERIFY_FAILED: NVM page erase readback verification failed.
+ *         - STATUS_ERROR_BKBUG_SET_FAILED: NVM write operation (or its verification) failed.
  */
 Status_E IRT_SetBKBUG(void);
 
@@ -94,9 +97,9 @@ Status_E IRT_SetBKBUG(void);
  *
  * @return Status_E BKBUG clear operation result:
  *         - STATUS_SUCCESS: BKBUG bit successfully cleared in FICD.
- *         - STATUS_ERROR_TIMEOUT: NVM erase or write operation timed out.
  *         - STATUS_ERROR_NVM_ERASE_FAILED: NVM page erase failed.
- *         - STATUS_ERROR_BKBUG_CLEAR_FAILED: NVM write operation failed.
+ *         - STATUS_ERROR_NVM_VERIFY_FAILED: NVM page erase readback verification failed.
+ *         - STATUS_ERROR_BKBUG_CLEAR_FAILED: NVM write operation (or its verification) failed.
  */
 Status_E IRT_ClearBKBUG(void);
 

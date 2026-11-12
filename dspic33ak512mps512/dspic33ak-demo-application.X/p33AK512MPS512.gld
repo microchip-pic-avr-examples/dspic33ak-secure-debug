@@ -56,8 +56,10 @@ MEMORY
   /* Application IVT - relocated from default 0x800004 to 0x810000 */
   app_ivt (xr)   : ORIGIN = 0x810000,      LENGTH = 0x1000
 
-  /* Application code starts at 0x811000 (after IVT) */
-  program (xr)   : ORIGIN = 0x811000,      LENGTH = 0x6F000
+  /* Application code starts at 0x811000 (after IVT).
+   * LENGTH 0x6D000 ends at 0x87E000, the start of the IRT-owned rate-limit
+   * region (FPR1: 0x87E000-0x87FFFF). Keep in sync with FPR1ST_START in the IRT project. */
+  program (xr)   : ORIGIN = 0x811000,      LENGTH = 0x6D000
 #endif
 
 
@@ -67,7 +69,7 @@ MEMORY
  */
 
 #ifdef __DUAL_PARTITION
-  /* Application starts at 0x80F000 (IRT uses 0x800000-0x80EFFF) */
+  /* Application starts at 0x80F000 (IRT uses 0x800000-0x80EFFF). Dual partition is not supported, see the README. */
   program (xr)   : ORIGIN = 0x80F000,      LENGTH = 0x31000
 #endif
 
@@ -295,7 +297,7 @@ MEMORY
 
 #ifndef __DUAL_PARTITION
 __CODE_BASE = 0x811000;
-__CODE_LENGTH = 0x6F000;
+__CODE_LENGTH = 0x6D000;
 #endif
 
 
@@ -861,6 +863,16 @@ SECTIONS
 
 } /* SECTIONS */
 
+/*
+** Build-Time Assertions
+** The application must not reach the IRT-owned rate-limit storage (FPR1).
+** 0x87E000 is the FPR1ST_START page address in the IRT project's config_bits.c;
+** keep the two in sync.
+*/
+#ifndef __DUAL_PARTITION
+ASSERT((ORIGIN(program) + LENGTH(program)) <= 0x87E000,
+       "ERROR: application code must end before the rate-limit storage (0x87E000)")
+#endif
 /*
 ** ================= End of Section Map ================
 */

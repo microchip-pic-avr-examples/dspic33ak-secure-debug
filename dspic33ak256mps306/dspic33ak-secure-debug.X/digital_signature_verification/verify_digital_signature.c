@@ -57,7 +57,7 @@ void convert4BytesSignatureToBytes(uint8_t *dst, const uint32_t *src, uint16_t c
 
 /**
  * @brief Reads ECDSA P-384 signature from SPI and cryptographically verifies it.
- * @details Reads 96-byte signature via SPI (24 x 32-bit words) with timeout protection,
+ * @details Reads 96-byte signature via SPI (24 x 32-bit words) without a timeout,
  *          converts to byte format, retrieves public key from keystore, then
  *          verifies signature against provided hash using hardware crypto accelerator.
  *
@@ -73,10 +73,15 @@ void convert4BytesSignatureToBytes(uint8_t *dst, const uint32_t *src, uint16_t c
 Status_E IRT_ReadSignatureDataAndVerify(uint8_t *hashToVerify) {
     VALIDATE_POINTER(hashToVerify);
 
+    /* PRQA S 3684 ++ */ /* MISRA Rule 18.8 deviation - array size is a constant macro */
+    /* cppcheck-suppress misra-c2012-18.8 */
     uint32_t signatureDataIn24Bytes[P384_CURVE_SIGNATURE_SIZE_IN_4_BYTES] = {0};
+    /* cppcheck-suppress misra-c2012-18.8 */
     uint8_t publicKey[P384_CURVE_PUBLIC_KEY_SIZE_IN_BYTES];
     int8_t hashStatus = 0;
+    /* cppcheck-suppress misra-c2012-18.8 */
     uint8_t signatureDataInBytes[P384_CURVE_SIGNATURE_SIZE_IN_BYTES];
+    /* PRQA S 3684 -- */
 
     SPI1_Send(SPI_DUMMY_DATA);
 

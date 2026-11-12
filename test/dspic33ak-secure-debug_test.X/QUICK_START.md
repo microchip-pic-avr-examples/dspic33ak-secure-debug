@@ -39,6 +39,10 @@
    - Press device reset button
    - Test output appears in terminal
 
+> **Note:** the NVM and rate-limit storage suites erase and rewrite flash on purpose (a test page at
+> `0x838000` and the two rate-limit slot pages at `0x83E000` and `0x83F000`). Run them on a board you
+> are happy to reprogram. The storage suite restores a clean, unlocked state after every test.
+
 ## Test Output Format
 
 ### Success Example
@@ -59,12 +63,12 @@
 ================================================================================
                           TEST SUMMARY
 ================================================================================
-Total Tests:      34
-Passed:           34
+Total Tests:      59
+Passed:           59
 Failed:           0
 Skipped:          0
 Blocked:          0
-Total Assertions: 87
+Total Assertions: 235
 
 ALL TESTS PASSED!
 ================================================================================
@@ -129,7 +133,7 @@ const TEST_SUITE sig_test_suite = {
 };
 ```
 
-2. Update `test_main.c`:
+2. Update `main.c`:
 ```c
 // Add declaration at top
 extern const TEST_SUITE sig_test_suite;
@@ -140,23 +144,23 @@ run_filtered_suite(&sig_test_suite);
 
 3. Rebuild and run
 
-### Run Only Hardware Tests
+### Run Hardware Tests (default)
 
-Edit `test_main.c`:
+Edit `main.c`:
 ```c
 static TEST_CONFIG test_config = {
-    .run_hardware_tests = true,   // Only run hardware tests
+    .run_hardware_tests = true,   // Include tests marked requires_hardware
     .run_all_suites = true,
     .verbose = true
 };
 ```
 
-### Skip Hardware Tests (PC Testing)
+### Skip Hardware Tests
 
-Edit `test_main.c`:
+Edit `main.c`:
 ```c
 static TEST_CONFIG test_config = {
-    .run_hardware_tests = false,  // Skip hardware tests
+    .run_hardware_tests = false,  // Skip tests marked requires_hardware
     .run_all_suites = true,
     .verbose = true
 };
@@ -246,9 +250,9 @@ ASSERT(condition);  // condition must be true
 
 ### Problem: Some tests marked as BLOCKED
 **Solution:**
-- Blocked usually means hardware not available
-- Check `requires_hardware` flag in test case
-- Verify hardware mocks are implemented
+- Blocked usually means the test could not be run (for example a NULL test entry)
+- Tests marked `requires_hardware` are filtered out when `run_hardware_tests = false`
+- The suite runs on the target and uses the real drivers; there are no mocks
 
 ## Next Steps
 
@@ -262,12 +266,15 @@ ASSERT(condition);  // condition must be true
 
 | File | Purpose |
 |------|---------|
-| `test_main.c` | Test runner entry point |
+| `main.c` | Test runner entry point |
+| `p33AK256MPS306.gld` | Linker script (code ends below the rate-limit storage) |
 | `framework/test_framework.h` | Framework header with macros |
+| `tests/test_nvm.c` | NVM operation tests |
 | `tests/test_rng.c` | Random number generation tests |
 | `tests/test_hash.c` | Hash generation tests |
-| `tests/test_rate_limiting.c` | Rate limiting tests |
 | `tests/test_timer_manager.c` | Timer manager tests |
+| `tests/test_rate_limiting.c` | Rate limiting tests |
+| `tests/test_rate_limiting_storage.c` | Rate-limit flash storage tests |
 
 ## Common Assertions Cheat Sheet
 
@@ -302,17 +309,17 @@ ASSERT(cond);                 // condition must be true
 
 ## Tips & Tricks
 
-1. **Quick validation**: Run only PC tests by setting `run_hardware_tests = false`
+1. **Quick validation**: Skip the tests that need hardware by setting `run_hardware_tests = false`
 2. **Debug single test**: Comment out other tests, run one at a time
 3. **Performance testing**: Add timing code in setup/teardown
-4. **Mock verification**: Add printf() in mock functions to trace calls
+4. **Tracing**: Add printf() calls in the code under test to trace what a test exercises
 5. **Assertion coverage**: Aim for 2-5 assertions per test
 
 ## Support & Documentation
 
 - **TEST_FRAMEWORK_README.md**: Complete framework reference
 - **PROJECT_STRUCTURE.md**: Detailed project layout
-- **TEST_CASES.md**: All 63 test specifications
+- **TEST_CASES.md**: All test specifications
 - **tests/test_*.c**: Working code examples
 
 ## Contact & Questions

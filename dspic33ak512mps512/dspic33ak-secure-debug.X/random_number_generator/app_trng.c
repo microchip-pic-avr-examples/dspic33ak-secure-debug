@@ -38,7 +38,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #include "common/utils/error_codes/error_codes.h"
 #include "crypto/common_crypto/crypto_rng.h"
 #include "common/utils/read_public_key/read_public_key.h"
-#include "../common.h"
+#include "common/utils/common.h"
 
 // Section: Static Variables
 
@@ -132,7 +132,6 @@ static Status_E generateRandomNumber(uint8_t* randArray, uint32_t randLen)
  *         - STATUS_SUCCESS: Random data generated and sent successfully.
  *         - STATUS_ERROR_NULL_POINTER: randomChallenge is NULL.
  *         - STATUS_ERROR_RNG_FAILED: Random number generation failed.
- *         - STATUS_ERROR_SPI_SEND_FAILED: SPI transmission failed.
  *
  * @note Output layout: bytes 0-255 = random data, bytes 256-259 = device ID (big-endian).
  *       SPI format: 65 x 32-bit words (64 random words + 1 device ID word).
@@ -146,7 +145,10 @@ Status_E IRT_SendRandomNumber(uint8_t randomChallenge[])
 
     RETURN_IF_ERROR(rngStatus);
 
+    /* PRQA S 3684 ++ */ /* MISRA Rule 18.8 deviation - array size is a constant macro */
+    /* cppcheck-suppress misra-c2012-18.8 */
     uint32_t randomNumbersIn32BitFormat[GENERATED_RANDOM_NUMBER_SIZE_IN_FOUR_BYTES] = {0};
+    /* PRQA S 3684 -- */
     uint32_t deviceId = IRT_ReadDeviceID();
 
     randomChallenge[GENERATED_RANDOM_NUMBER_SIZE_IN_BYTES] =  (uint8_t)(deviceId >> 24U);

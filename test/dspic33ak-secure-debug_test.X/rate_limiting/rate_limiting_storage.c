@@ -128,7 +128,7 @@ static bool ValidateSlot(const RATE_LIMIT_FLASH_STORAGE *slot)
     uint32_t calculatedCRC = CalculateCRC32(dataPtr, dataLength);
 
     if (calculatedCRC != slot->crc32) {
-        (void)printf("\r\n[WARNING] Rate limit slot CRC mismatch: expected 0x%08lX, got 0x%08lX",
+        (void)printf("\r\n[WARNING] Rate limit slot CRC mismatch: stored 0x%08lX, calculated 0x%08lX",
                (unsigned long)slot->crc32, (unsigned long)calculatedCRC);
         return false;
     }

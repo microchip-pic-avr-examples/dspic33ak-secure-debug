@@ -21,7 +21,6 @@ extern const TEST_SUITE rate_limit_test_suite;
 extern const TEST_SUITE rate_limit_storage_test_suite;
 extern const TEST_SUITE timer_test_suite;
 extern const TEST_SUITE nvm_test_suite;
-extern const TEST_SUITE irt_reserved_test_suite;
 
 // Configuration for test execution
 typedef struct {

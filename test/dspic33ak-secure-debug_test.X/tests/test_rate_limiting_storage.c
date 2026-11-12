@@ -9,6 +9,7 @@
 #include "../../../common/utils/nvm/nvm.h"
 #include <string.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 // External flash slot declarations for testing
 extern const RATE_LIMIT_FLASH_STORAGE rateLimitFlashDataSlotA;
@@ -17,34 +18,114 @@ extern const RATE_LIMIT_FLASH_STORAGE rateLimitFlashDataSlotB;
 // Test state
 static AUTHENTICATION_STATE test_state;
 
+#ifdef __XC16__
+// Section: Test helpers (hardware only)
+
+#define SLOT_CRC_BYTES  ((uint32_t)offsetof(RATE_LIMIT_FLASH_STORAGE, crc32))
+#define FLASH_ERASED    0xFFFFFFFFU
+
+// Read a slot straight from flash, word by word (same layout the driver uses)
+static void read_slot(uint32_t address, RATE_LIMIT_FLASH_STORAGE *slot) {
+    const volatile uint32_t *p = (const volatile uint32_t *)address;
+    slot->magic = p[0];
+    slot->version = p[1];
+    slot->sequenceNumber = p[2];
+    slot->failedAttempts = p[3];
+    slot->lastAttemptTime = p[4];
+    slot->locked = p[5];
+    slot->crc32 = p[6];
+    slot->reserved = p[7];
+}
+
+// Standard CRC-32 (poly 0xEDB88320), identical to the driver's algorithm
+static uint32_t test_crc32(const uint8_t *data, uint32_t length) {
+    uint32_t crc = 0xFFFFFFFFU;
+    for (uint32_t i = 0; i < length; i++) {
+        crc ^= (uint32_t)data[i];
+        for (uint8_t bit = 0; bit < 8U; bit++) {
+            crc = ((crc & 1U) != 0U) ? ((crc >> 1) ^ 0xEDB88320U) : (crc >> 1);
+        }
+    }
+    return ~crc;
+}
+
+// True when a slot has the right magic/version and a matching CRC
+static bool slot_is_valid(const RATE_LIMIT_FLASH_STORAGE *slot) {
+    if (slot->magic != RATE_LIMIT_MAGIC) { return false; }
+    if (slot->version != RATE_LIMIT_VERSION) { return false; }
+    return test_crc32((const uint8_t *)slot, SLOT_CRC_BYTES) == slot->crc32;
+}
+
+static bool slot_is_erased(const RATE_LIMIT_FLASH_STORAGE *slot) {
+    return (slot->magic == FLASH_ERASED) && (slot->version == FLASH_ERASED) &&
+           (slot->sequenceNumber == FLASH_ERASED) && (slot->crc32 == FLASH_ERASED);
+}
+
+// Erase both slot pages, then save one clean (unlocked) record
+static void storage_restore_clean_state(void) {
+    (void)NVM_PageErase(RATE_LIMIT_FLASH_ADDRESS);
+    (void)NVM_PageErase(RATE_LIMIT_FLASH_ADDRESS_SLOT_B);
+    AUTHENTICATION_STATE clean;
+    memset(&clean, 0, sizeof(clean));
+    clean.locked = UNLOCKED_STATE;
+    (void)RateLimit_SaveStateToFlash(&clean);
+}
+
+// Overwrite a valid slot's CRC with a wrong value, without touching other fields.
+// Flash cannot be rewritten in place, so erase the slot page and program the
+// same record again with a deliberately bad CRC.
+static Status_E corrupt_slot_crc(uint32_t address) {
+    RATE_LIMIT_FLASH_STORAGE slot;
+    read_slot(address, &slot);
+    uint32_t badCrc = slot.crc32 ^ 0x00000001U;   // flip one bit
+
+    Status_E st = NVM_PageErase(address);
+    if (IS_ERROR(st)) { return st; }
+    st = NVM_WordWrite(address, slot.magic, slot.version, slot.sequenceNumber, slot.failedAttempts);
+    if (IS_ERROR(st)) { return st; }
+    return NVM_WordWrite(address + 16U, slot.lastAttemptTime, slot.locked, badCrc, slot.reserved);
+}
+#endif
+
+
 // Setup and teardown
 static void storage_setup(void) {
     memset(&test_state, 0, sizeof(AUTHENTICATION_STATE));
 }
 
 static void storage_teardown(void) {
-    // No cleanup needed - flash state is test data
-    // Note: If running multiple suites, may need to reset flash state here
+#ifdef __XC16__
+    // Tests below erase and rewrite the slots. Leave the device in a known
+    // good state (unlocked, zero attempts) so later suites are not affected.
+    storage_restore_clean_state();
+#endif
 }
 
 /**
  * TC-RLS-001: First Boot Detection
- * Tests that empty flash (all 0xFF) is treated as first boot
+ * With both slot pages erased, load must return an unlocked, zero-attempt state
+ * (this is the provisioning case). Erases both slots, so hardware only.
  */
 static TEST_RESULT test_rls_001_first_boot(void) {
     TEST_BEGIN("TC-RLS-001", "First Boot Detection");
 
 #ifdef __XC16__
-    // This test requires empty flash slots
-    // On first boot, both slots should be 0xFF (erased)
-    // Implementation should detect this and initialize fresh
+    ASSERT_EQ(NVM_PageErase(RATE_LIMIT_FLASH_ADDRESS), STATUS_SUCCESS);
+    ASSERT_EQ(NVM_PageErase(RATE_LIMIT_FLASH_ADDRESS_SLOT_B), STATUS_SUCCESS);
 
-    // Note: This test assumes clean flash or manual erase before test
-    // In production, first boot happens once per device
-    TEST_SKIP("Requires clean flash - run manually on first boot");
+    RATE_LIMIT_FLASH_STORAGE a, b;
+    read_slot(RATE_LIMIT_FLASH_ADDRESS, &a);
+    read_slot(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, &b);
+    ASSERT_TRUE(slot_is_erased(&a));
+    ASSERT_TRUE(slot_is_erased(&b));
+
+    memset(&test_state, 0xA5, sizeof(test_state));   // prove load overwrites it
+    ASSERT_EQ(RateLimit_LoadStateFromFlash(&test_state), STATUS_SUCCESS);
+    ASSERT_EQ(test_state.failedAttempts, 0);
+    ASSERT_EQ(test_state.locked, UNLOCKED_STATE);
+    ASSERT_EQ(test_state.lastAttemptTime, 0U);
 #else
-    // Mock test: Can simulate first boot conditions
-    TEST_SKIP("Mock implementation needed for PC testing");
+    TEST_SKIP("Requires hardware for flash operations");
 #endif
 
     TEST_END();
@@ -155,30 +236,50 @@ static TEST_RESULT test_rls_005_lockout_persistence(void) {
 
 /**
  * TC-RLS-006: Ping-Pong Slot Alternation
- * Tests that saves alternate between Slot A and Slot B
+ * Consecutive saves must go to alternating slots. Reads both slots from flash
+ * after every save and checks which one holds the newest record.
  */
 static TEST_RESULT test_rls_006_pingpong_alternation(void) {
     TEST_BEGIN("TC-RLS-006", "Ping-Pong Slot Alternation");
 
 #ifdef __XC16__
-    // Perform multiple saves and verify slots alternate
-    for (uint8_t i = 0; i < 5; i++) {
-        test_state.failedAttempts = i;
-        test_state.lastAttemptTime = (uint32_t)i * 1000;
-        test_state.locked = UNLOCKED_STATE;
+    storage_restore_clean_state();   // slot A holds seq 1, slot B erased
 
-        Status_E status = RateLimit_SaveStateToFlash(&test_state);
-        ASSERT_EQ(status, STATUS_SUCCESS);
+    RATE_LIMIT_FLASH_STORAGE a, b;
+    bool lastWasA = false;
+    bool haveLast = false;
+
+    for (uint8_t i = 1; i <= 6; i++) {
+        test_state.failedAttempts = i;
+        test_state.lastAttemptTime = (uint32_t)i * 1000U;
+        test_state.locked = UNLOCKED_STATE;
+        ASSERT_EQ(RateLimit_SaveStateToFlash(&test_state), STATUS_SUCCESS);
+
+        read_slot(RATE_LIMIT_FLASH_ADDRESS, &a);
+        read_slot(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, &b);
+        ASSERT_TRUE(slot_is_valid(&a) || slot_is_valid(&b));
+
+        // Which slot holds the record just written (highest sequence)?
+        bool aNewer = slot_is_valid(&a) &&
+                      (!slot_is_valid(&b) || (a.sequenceNumber > b.sequenceNumber));
+        const RATE_LIMIT_FLASH_STORAGE *newest = aNewer ? &a : &b;
+        ASSERT_EQ(newest->failedAttempts, (uint32_t)i);
+
+        if (haveLast) {
+            ASSERT_TRUE(aNewer != lastWasA);   // must have switched slots
+        }
+        lastWasA = aNewer;
+        haveLast = true;
     }
 
-    // After multiple saves, both slots should have been used
-    // Verification: Read slots and check they have different sequence numbers
-    // (Implementation detail: sequence increments each write)
+    // Both slots must now hold valid records with different sequence numbers
+    ASSERT_TRUE(slot_is_valid(&a));
+    ASSERT_TRUE(slot_is_valid(&b));
+    ASSERT_NE(a.sequenceNumber, b.sequenceNumber);
 
-    // Load back final state
-    Status_E load_status = RateLimit_LoadStateFromFlash(&test_state);
-    ASSERT_EQ(load_status, STATUS_SUCCESS);
-    ASSERT_EQ(test_state.failedAttempts, 4);
+    // Load returns the newest
+    ASSERT_EQ(RateLimit_LoadStateFromFlash(&test_state), STATUS_SUCCESS);
+    ASSERT_EQ(test_state.failedAttempts, 6);
 #else
     TEST_SKIP("Requires hardware for flash operations");
 #endif
@@ -188,27 +289,33 @@ static TEST_RESULT test_rls_006_pingpong_alternation(void) {
 
 /**
  * TC-RLS-007: Sequence Number Increment
- * Tests that sequence number increases with each save
+ * Each save must raise the highest sequence number by exactly one.
  */
 static TEST_RESULT test_rls_007_sequence_increment(void) {
     TEST_BEGIN("TC-RLS-007", "Sequence Number Increment");
 
 #ifdef __XC16__
-    // Perform saves and verify sequence increments
-    // Note: Actual sequence numbers are internal to implementation
-    // We verify behavior through successful saves and loads
+    storage_restore_clean_state();
 
-    for (uint8_t i = 0; i < 3; i++) {
+    RATE_LIMIT_FLASH_STORAGE a, b;
+    uint32_t prev = 0U;
+
+    for (uint8_t i = 0; i < 5; i++) {
         test_state.failedAttempts = i;
-        Status_E status = RateLimit_SaveStateToFlash(&test_state);
-        ASSERT_EQ(status, STATUS_SUCCESS);
-    }
+        ASSERT_EQ(RateLimit_SaveStateToFlash(&test_state), STATUS_SUCCESS);
 
-    // Load and verify we got the latest data
-    memset(&test_state, 0, sizeof(AUTHENTICATION_STATE));
-    Status_E load_status = RateLimit_LoadStateFromFlash(&test_state);
-    ASSERT_EQ(load_status, STATUS_SUCCESS);
-    ASSERT_EQ(test_state.failedAttempts, 2); // Latest value
+        read_slot(RATE_LIMIT_FLASH_ADDRESS, &a);
+        read_slot(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, &b);
+        uint32_t highest = 0U;
+        if (slot_is_valid(&a)) { highest = a.sequenceNumber; }
+        if (slot_is_valid(&b) && (b.sequenceNumber > highest)) { highest = b.sequenceNumber; }
+
+        ASSERT_NE(highest, 0U);
+        if (prev != 0U) {
+            ASSERT_EQ(highest, prev + 1U);
+        }
+        prev = highest;
+    }
 #else
     TEST_SKIP("Requires hardware for flash operations");
 #endif
@@ -218,27 +325,42 @@ static TEST_RESULT test_rls_007_sequence_increment(void) {
 
 /**
  * TC-RLS-008: Fail-Closed on Corruption
- * Tests that corrupted flash results in locked state (not unlocked)
+ * After the device has been provisioned, corrupting every valid slot must make
+ * load return LOCKED with the maximum number of attempts, never an unlocked state.
+ * NULL arguments must still be rejected.
  */
 static TEST_RESULT test_rls_008_fail_closed_corruption(void) {
     TEST_BEGIN("TC-RLS-008", "Fail-Closed on Corruption");
 
-    // This test verifies the LOGIC of fail-closed behavior
-    // Actual corruption is hard to simulate without hardware tricks
+    ASSERT_EQ(RateLimit_LoadStateFromFlash(NULL), STATUS_ERROR_NULL_POINTER);
+    ASSERT_EQ(RateLimit_SaveStateToFlash(NULL), STATUS_ERROR_NULL_POINTER);
 
 #ifdef __XC16__
-    // Test approach: Verify that load function exists and handles errors
-    // Full corruption testing requires:
-    // 1. Deliberately corrupt flash (write bad CRC)
-    // 2. Load state
-    // 3. Verify: locked = LOCKED_STATE, failedAttempts = MAX_AUTH_ATTEMPTS
+    // Two saves so both slots hold a valid record
+    storage_restore_clean_state();
+    test_state.failedAttempts = 1;
+    test_state.locked = UNLOCKED_STATE;
+    ASSERT_EQ(RateLimit_SaveStateToFlash(&test_state), STATUS_SUCCESS);
 
-    // For now, verify the function handles NULL correctly (defensive)
-    Status_E status = RateLimit_LoadStateFromFlash(NULL);
-    ASSERT_EQ(status, STATUS_ERROR_NULL_POINTER);
+    RATE_LIMIT_FLASH_STORAGE a, b;
+    read_slot(RATE_LIMIT_FLASH_ADDRESS, &a);
+    read_slot(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, &b);
+    ASSERT_TRUE(slot_is_valid(&a));
+    ASSERT_TRUE(slot_is_valid(&b));
 
-    status = RateLimit_SaveStateToFlash(NULL);
-    ASSERT_EQ(status, STATUS_ERROR_NULL_POINTER);
+    // Corrupt both slots' CRC
+    ASSERT_EQ(corrupt_slot_crc(RATE_LIMIT_FLASH_ADDRESS), STATUS_SUCCESS);
+    ASSERT_EQ(corrupt_slot_crc(RATE_LIMIT_FLASH_ADDRESS_SLOT_B), STATUS_SUCCESS);
+    read_slot(RATE_LIMIT_FLASH_ADDRESS, &a);
+    read_slot(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, &b);
+    ASSERT_FALSE(slot_is_valid(&a));
+    ASSERT_FALSE(slot_is_valid(&b));
+
+    // Load must fail closed
+    memset(&test_state, 0, sizeof(test_state));
+    ASSERT_EQ(RateLimit_LoadStateFromFlash(&test_state), STATUS_SUCCESS);
+    ASSERT_EQ(test_state.locked, LOCKED_STATE);
+    ASSERT_EQ(test_state.failedAttempts, MAX_AUTH_ATTEMPTS);
 #else
     TEST_SKIP("Corruption simulation requires hardware");
 #endif
@@ -253,13 +375,20 @@ static TEST_RESULT test_rls_008_fail_closed_corruption(void) {
 static TEST_RESULT test_rls_009_flash_addresses(void) {
     TEST_BEGIN("TC-RLS-009", "Flash Address Validation");
 
-    // Verify slot addresses (at very end of Application region)
-    ASSERT_EQ(RATE_LIMIT_FLASH_ADDRESS, 0x83FD00U);
-    ASSERT_EQ(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, 0x83FF00U);
+    // Slots are the two 4KB erase pages at the end of flash (FPR1 region 0x83E000-0x83FFFF)
+    ASSERT_EQ(RATE_LIMIT_FLASH_ADDRESS, 0x83E000U);        // Slot A: page 0x3E
+    ASSERT_EQ(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, 0x83F000U); // Slot B: page 0x3F
 
-    // Verify slots are separated by 512 bytes (different erase pages)
+    // Slots must be exactly one 4KB erase page apart
     uint32_t slot_separation = RATE_LIMIT_FLASH_ADDRESS_SLOT_B - RATE_LIMIT_FLASH_ADDRESS;
-    ASSERT_EQ(slot_separation, 0x200U); // 512 bytes separation
+    ASSERT_EQ(slot_separation, 0x1000U);
+
+    // Each slot must start on a 4KB page boundary so erasing one never touches the other
+    ASSERT_EQ(RATE_LIMIT_FLASH_ADDRESS % 0x1000U, 0U);
+    ASSERT_EQ(RATE_LIMIT_FLASH_ADDRESS_SLOT_B % 0x1000U, 0U);
+
+    // A slot record must fit inside its own page
+    ASSERT(sizeof(RATE_LIMIT_FLASH_STORAGE) <= 0x1000U);
 
     TEST_END();
 }
@@ -274,8 +403,8 @@ static TEST_RESULT test_rls_010_structure_size(void) {
     // Verify structure size
     uint32_t struct_size = sizeof(RATE_LIMIT_FLASH_STORAGE);
 
-    // Structure should fit comfortably in 256-byte page
-    ASSERT(struct_size < 256);
+    // Structure must be far smaller than the 4KB erase page it lives in
+    ASSERT(struct_size < 4096);
 
     // Verify it has all required fields - now all uint32_t (8 fields = 32 bytes)
     // Padded to 32 bytes to match NVM write granularity (2 × 16-byte writes)
@@ -338,16 +467,93 @@ static TEST_RESULT test_rls_012_nvm_error_handling(void) {
     test_state.locked = UNLOCKED_STATE;
 
 #ifdef __XC16__
-    // Normal save should succeed
+    // A normal save to the unprotected-for-IRT test build must succeed, and the
+    // record must be readable and valid afterwards.
     Status_E status = RateLimit_SaveStateToFlash(&test_state);
+    ASSERT_EQ(status, STATUS_SUCCESS);
 
-    // Should either succeed or return NVM error (not crash)
-    ASSERT(status == STATUS_SUCCESS ||
-           status == STATUS_ERROR_NVM_ERASE_FAILED ||
-           status == STATUS_ERROR_NVM_WRITE_FAILED ||
-           status == STATUS_ERROR_NVM_VERIFY_FAILED);
+    RATE_LIMIT_FLASH_STORAGE a, b;
+    read_slot(RATE_LIMIT_FLASH_ADDRESS, &a);
+    read_slot(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, &b);
+    ASSERT_TRUE(slot_is_valid(&a) || slot_is_valid(&b));
 #else
     TEST_SKIP("Requires hardware for NVM operations");
+#endif
+
+    TEST_END();
+}
+
+/**
+ * TC-RLS-013: Slot Pages Are Independent
+ * Erasing one slot's page must not damage the other slot. This is the property
+ * the two-page layout exists to provide (power loss during a save).
+ */
+static TEST_RESULT test_rls_013_slot_pages_independent(void) {
+    TEST_BEGIN("TC-RLS-013", "Slot Pages Are Independent");
+
+#ifdef __XC16__
+    storage_restore_clean_state();
+    test_state.failedAttempts = 2;
+    ASSERT_EQ(RateLimit_SaveStateToFlash(&test_state), STATUS_SUCCESS);
+
+    RATE_LIMIT_FLASH_STORAGE a, b, before;
+    read_slot(RATE_LIMIT_FLASH_ADDRESS, &a);
+    read_slot(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, &b);
+    ASSERT_TRUE(slot_is_valid(&a));
+    ASSERT_TRUE(slot_is_valid(&b));
+
+    // Erase slot A's page: slot B must be unchanged and still valid
+    before = b;
+    ASSERT_EQ(NVM_PageErase(RATE_LIMIT_FLASH_ADDRESS), STATUS_SUCCESS);
+    read_slot(RATE_LIMIT_FLASH_ADDRESS, &a);
+    read_slot(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, &b);
+    ASSERT_TRUE(slot_is_erased(&a));
+    ASSERT_MEM_EQ(&b, &before, sizeof(b));
+    ASSERT_TRUE(slot_is_valid(&b));
+
+    // Load still returns slot B's data
+    ASSERT_EQ(RateLimit_LoadStateFromFlash(&test_state), STATUS_SUCCESS);
+    ASSERT_EQ(test_state.failedAttempts, before.failedAttempts);
+#else
+    TEST_SKIP("Requires hardware for flash operations");
+#endif
+
+    TEST_END();
+}
+
+/**
+ * TC-RLS-014: One Corrupt Slot Falls Back To The Other
+ * If only the newest slot is corrupt, load must use the older valid slot and
+ * must NOT fail closed.
+ */
+static TEST_RESULT test_rls_014_single_corrupt_slot_fallback(void) {
+    TEST_BEGIN("TC-RLS-014", "Single Corrupt Slot Falls Back");
+
+#ifdef __XC16__
+    storage_restore_clean_state();
+    test_state.failedAttempts = 1;
+    ASSERT_EQ(RateLimit_SaveStateToFlash(&test_state), STATUS_SUCCESS);   // older record
+    test_state.failedAttempts = 2;
+    ASSERT_EQ(RateLimit_SaveStateToFlash(&test_state), STATUS_SUCCESS);   // newer record
+
+    RATE_LIMIT_FLASH_STORAGE a, b;
+    read_slot(RATE_LIMIT_FLASH_ADDRESS, &a);
+    read_slot(RATE_LIMIT_FLASH_ADDRESS_SLOT_B, &b);
+    ASSERT_TRUE(slot_is_valid(&a));
+    ASSERT_TRUE(slot_is_valid(&b));
+
+    bool aNewer = a.sequenceNumber > b.sequenceNumber;
+    uint32_t newestAddr = aNewer ? RATE_LIMIT_FLASH_ADDRESS : RATE_LIMIT_FLASH_ADDRESS_SLOT_B;
+    uint32_t olderValue = aNewer ? b.failedAttempts : a.failedAttempts;
+
+    ASSERT_EQ(corrupt_slot_crc(newestAddr), STATUS_SUCCESS);
+
+    memset(&test_state, 0, sizeof(test_state));
+    ASSERT_EQ(RateLimit_LoadStateFromFlash(&test_state), STATUS_SUCCESS);
+    ASSERT_EQ(test_state.failedAttempts, olderValue);     // fell back to the older record
+    ASSERT_EQ(test_state.locked, UNLOCKED_STATE);          // not failed closed
+#else
+    TEST_SKIP("Requires hardware for flash operations");
 #endif
 
     TEST_END();
@@ -367,6 +573,8 @@ static const TEST_CASE storage_test_cases[] = {
     {"TC-RLS-010", "Structure Size Validation", test_rls_010_structure_size, "Rate Limit Storage", false},
     {"TC-RLS-011", "Multiple Lock/Unlock Cycles", test_rls_011_multiple_cycles, "Rate Limit Storage", true},
     {"TC-RLS-012", "NVM Error Handling", test_rls_012_nvm_error_handling, "Rate Limit Storage", true},
+    {"TC-RLS-013", "Slot Pages Are Independent", test_rls_013_slot_pages_independent, "Rate Limit Storage", true},
+    {"TC-RLS-014", "Single Corrupt Slot Falls Back", test_rls_014_single_corrupt_slot_fallback, "Rate Limit Storage", true},
 };
 
 // Test suite definition

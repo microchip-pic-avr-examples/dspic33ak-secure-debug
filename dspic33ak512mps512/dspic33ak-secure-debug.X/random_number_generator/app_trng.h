@@ -67,7 +67,6 @@ extern "C" {
  *         - STATUS_SUCCESS: Random data generated and sent successfully via SPI.
  *         - STATUS_ERROR_NULL_POINTER: randomChallenge is NULL.
  *         - STATUS_ERROR_RNG_FAILED: Hardware RNG generation failed.
- *         - STATUS_ERROR_SPI_SEND_FAILED: SPI transmission failed.
  *
  * @note Output format: 256-byte random challenge + 4-byte device ID = 260 bytes total.
  *       Transmitted as 64 + 1 = 65 x 32-bit words via SPI.

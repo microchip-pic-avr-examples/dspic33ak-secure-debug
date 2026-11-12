@@ -106,9 +106,9 @@
                      projectFiles="true">
         <itemPath>timer_manager/timer_manager.h</itemPath>
       </logicalFolder>
-      <itemPath>common.h</itemPath>
       <itemPath>../../common/utils/common_strings.h</itemPath>
       <itemPath>../../common/utils/debug_log.h</itemPath>
+      <itemPath>../../common/utils/common.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"

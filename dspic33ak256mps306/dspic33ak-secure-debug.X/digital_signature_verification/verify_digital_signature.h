@@ -40,7 +40,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #include "common/utils/error_codes/error_codes.h"
 #include "common/utils/read_public_key/read_public_key.h"
 #include "../mcc_generated_files/spi_client/spi1.h"
-#include "../common.h"
+#include "common/utils/common.h"
 #include "crypto/common_crypto/crypto_hash.h"
 #include "crypto/drivers/wrapper/crypto_cam06048_wrapper.h"
 #include "crypto/common_crypto/crypto_digsign.h"
@@ -75,7 +75,7 @@ Status_E IRT_GenerateHash(uint8_t *inputData, uint8_t *hashedData, uint32_t inpu
 
 /**
  * @brief Reads ECDSA P-384 signature from SPI and verifies against hash.
- * @details Reads signature data via SPI with timeout protection, retrieves public key
+ * @details Reads signature data via SPI (waits for each word with no timeout), retrieves public key
  *          from keystore, converts data format, and performs ECDSA P-384 verification
  *          using cryptographic hardware.
  *
@@ -84,13 +84,12 @@ Status_E IRT_GenerateHash(uint8_t *inputData, uint8_t *hashedData, uint32_t inpu
  *
  * @return Status_E result code:
  *         - STATUS_SUCCESS: Signature valid and verified against hash.
- *         - STATUS_ERROR_NULL_POINTER: randArray2 is NULL.
- *         - STATUS_ERROR_TIMEOUT: SPI read timeout waiting for signature data.
+ *         - STATUS_ERROR_NULL_POINTER: hashToVerify is NULL.
  *         - STATUS_ERROR_SIGNATURE_VERIFY_FAILED: Signature verification operation failed.
  *         - STATUS_ERROR_KEYSTORE_ACCESS_FAILED: Public key read failed.
  *         Other errors propagated from dependency functions (readPublicKey, etc).
  *
- * @note Signature size: 96 bytes (P-384 ECDSA). SPI timeout: 1,000,000 iterations.
+ * @note Signature size: 96 bytes (P-384 ECDSA). The SPI read has no timeout; the caller is blocked until the debugger has sent all 24 words.
  */
 Status_E IRT_ReadSignatureDataAndVerify(uint8_t hashToVerify[]);
 

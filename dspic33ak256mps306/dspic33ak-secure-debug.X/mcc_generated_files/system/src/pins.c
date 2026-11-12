@@ -19,7 +19,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
     software and any derivatives exclusively with Microchip products. 
     You are responsible for complying with 3rd party license terms  
     applicable to your use of 3rd party software (including open source  
-    software) that may accompany Microchip software. SOFTWARE IS ?AS IS.? 
+    software) that may accompany Microchip software. SOFTWARE IS "AS IS." 
     NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS 
     SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,  
     MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT 
@@ -95,7 +95,7 @@ void PINS_Initialize(void)
      ***************************************************************************/
       PINS_PPSUnlock(); // unlock PPS
 
-        RPINR13bits.U1RXR = 0x002CUL; //RC11->UART1:U1RX;
+        RPINR13bits.U1RXR = 0x0025UL; //RC4->UART1:U1RX;
         RPINR14bits.SCK1R = 0x0002UL; //RA1->SPI1:SCK1IN;
         RPINR14bits.SDI1R = 0x0001UL; //RA0->SPI1:SDI1;
         RPOR10bits.RP43R = 0x000AUL;  //RC10->UART1:U1TX;

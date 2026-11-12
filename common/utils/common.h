@@ -19,7 +19,6 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
     THIS SOFTWARE.
 */
 
-
 /**
  * @file common.h
  * @brief Common definitions and constants for the Interactive mode (IRT) application.
@@ -58,14 +57,13 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
 /* Application Memory Layout */
 #define APPLICATION_IVT_BASE_ADDRESS                                    0x810000U
-#define APPLICATION_START_ADDRESS                                       0x811400U
+/* The first word of the application's interrupt table holds the address of its __reset.
+ * The IRT calls through this word so the application's C runtime (.data/.bss init) runs. */
+#define APPLICATION_RESET_VECTOR_ADDRESS                                APPLICATION_IVT_BASE_ADDRESS
 
 #ifdef	__cplusplus
 extern "C" {
 #endif
-
-
-
 
 #ifdef	__cplusplus
 }

@@ -42,21 +42,22 @@ extern "C" {
 
 /**
  * @brief Flash storage address for rate limiting state (Slot A).
- * @details Located at END of Application region (0x83FD00).
- *          dsPIC33AK256MPS306: 256KB flash ends at 0x840000
- *          Slot A: 0x83FD00 (512 bytes from end)
- *          Slot B: 0x83FF00 (256 bytes from end)
- *          512-byte separation ensures separate flash pages for erase.
+ * @details Located at 0x83E000, the first 4KB erase page of the 8KB protected
+ *          FPR1 region (0x83E000 - 0x83FFFF).
+ *          dsPIC33AK256MPS306: 256KB flash ends at 0x840000.
+ *          Slot A: 0x83E000 (page 0x3E), Slot B: 0x83F000 (page 0x3F).
+ *          Each slot owns its own 4KB erase page.
  */
-#define RATE_LIMIT_FLASH_ADDRESS 0x83FD00U
+#define RATE_LIMIT_FLASH_ADDRESS 0x83E000U
 
 /**
  * @brief Flash storage address for rate limiting state (Slot B - ping-pong).
  * @details Second storage slot for power-loss protection.
- *          Located at absolute end of flash (last 256 bytes before 0x840000).
- *          512 bytes after Slot A to ensure different erase pages.
+ *          Located at 0x83F000, the last 4KB page of flash (ends at 0x83FFFF).
+ *          Separate erase page from Slot A, so erasing one slot never
+ *          destroys the other.
  */
-#define RATE_LIMIT_FLASH_ADDRESS_SLOT_B 0x83FF00U
+#define RATE_LIMIT_FLASH_ADDRESS_SLOT_B 0x83F000U
 
 /**
  * @brief Magic word identifying valid rate limit flash structure.

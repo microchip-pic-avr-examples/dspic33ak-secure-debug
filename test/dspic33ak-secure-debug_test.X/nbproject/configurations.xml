@@ -117,6 +117,7 @@
     <logicalFolder name="LinkerScript"
                    displayName="Linker Files"
                    projectFiles="true">
+      <itemPath>p33AK256MPS306.gld</itemPath>
     </logicalFolder>
     <logicalFolder name="SourceFiles"
                    displayName="Source Files"
@@ -224,7 +225,6 @@
         <itemPath>tests/test_timer_manager.c</itemPath>
         <itemPath>tests/test_nvm.c</itemPath>
         <itemPath>tests/test_rate_limiting_storage.c</itemPath>
-        <itemPath>tests/test_rate_limit_protection.c</itemPath>
       </logicalFolder>
       <logicalFolder name="timer_manager"
                      displayName="timer_manager"

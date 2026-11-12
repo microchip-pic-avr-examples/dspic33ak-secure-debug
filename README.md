@@ -6,7 +6,7 @@
 
 # dsPIC33A Secure Debug
 
-> This repository contains example IRT firmware projects that implement **Secure Debug** feature for the dsPIC33AK family using a two-project architecture:
+> This repository contains example IRT firmware projects that implement the **Secure Debug** feature for the dsPIC33AK family using a two-project architecture:
 >
 > **1. IRT (Immutable Root of Trust) Projects:**
 > - Authentication firmware in protected memory region
@@ -20,7 +20,7 @@
 > - Shows proper IVT relocation and memory layout implementation
 > - Demonstrates application execution after IRT authentication completes
 >
-> **All projects are demonstration examples** for learning and reference purpose only
+> **All projects are demonstration examples** for learning and reference purposes only.
 
 ---
 
@@ -74,7 +74,7 @@
       - [6.5.4 Additional Arguments](#654-additional-arguments)
    - [6.6 Execution Flow and Script Operation](#66-execution-flow-and-script-operation)
       - [6.6.1 Script Initialization](#661-script-initialization)
-      - [6.6.2 Enter Secure Debug Service Mode Entry and User Confirmation](#662-enter-secure-debug-service-mode-entry-and-user-confirmation)
+      - [6.6.2 Enter Secure Debug Service Mode and User Confirmation](#662-enter-secure-debug-service-mode-and-user-confirmation)
       - [6.6.3 IRT Authentication Flow](#663-irt-authentication-flow)
       - [6.6.4 Receive Challenge from Device](#664-receive-challenge-from-device)
       - [6.6.5 Compute Hash and Sign the Challenge](#665-compute-hash-and-sign-the-challenge)
@@ -83,13 +83,13 @@
       - [6.6.8 IRT Completes and Transfers Control to Application](#668-irt-completes-and-transfers-control-to-application)
       - [6.6.9 Script Completes](#669-script-completes)
       - [6.6.10 Post-Authentication: Start Debugging](#6610-post-authentication-start-debugging)
-   - [6.7 Technical Details: Secure Debug Service Mode Entry, ICSP Mode Entry, and MCHR](#67-technical-details-secure-debug-service-mode-entry-icsp-mode-entry-and-mchr)
+   - [6.7 Technical Details: Secure Debug Service Mode, ICSP Mode Entry, and MCHR](#67-technical-details-secure-debug-service-mode-icsp-mode-entry-and-mchr)
       - [6.7.1 Rate Limiting Overview](#671-rate-limiting-overview)
-      - [6.7.2 What is Secure Debug Service Mode Entry?](#672-what-is-secure-debug-service-mode-entry)
-      - [6.7.3 Secure Debug Service Mode Entry Special Access Privileges](#673-secure-debug-service-mode-entry-special-access-privileges)
-      - [6.7.4 Secure Debug Service Mode Entry Use Cases](#674-secure-debug-service-mode-entry-use-cases)
+      - [6.7.2 What is Secure Debug Service Mode?](#672-what-is-secure-debug-service-mode)
+      - [6.7.3 Secure Debug Service Mode Special Access Privileges](#673-secure-debug-service-mode-special-access-privileges)
+      - [6.7.4 Secure Debug Service Mode Use Cases](#674-secure-debug-service-mode-use-cases)
       - [6.7.5 ICSP Lines Used for Communication](#675-icsp-lines-used-for-communication)
-      - [6.7.6 Secure Debug Service Mode Entry Entry Sequence: MCHR](#676-secure-debug-service-mode-entry-entry-sequence-mchr)
+      - [6.7.6 Secure Debug Service Mode Entry Sequence: MCHR](#676-secure-debug-service-mode-entry-sequence-mchr)
    - [6.8 Debug Access Behavior](#68-debug-access-behavior)
    - [6.9 Launching the Debugger Without Reprogramming](#69-launching-the-debugger-without-reprogramming)
       - [6.9.1 Prerequisites](#691-prerequisites)
@@ -137,7 +137,7 @@ The following table lists **all mandatory conditions** that must be satisfied to
 
 | # | Configuration Requirement | Value/Setting | Description |
 |---|---------------------------|---------------|-------------|
-| 1 | **IRT Defined, Configured, and Programmed** | Required | IRT region must be defined using FPR registers (FPR0ST_START and FPR0END_END are offset values). Example: FPR0ST_START = 0x00 → IRT start = 0x800000, FPR0END_END = 0x0F → IRT end = 0x80FFFF. IRT firmware must be built and programmed into this protected region. |
+| 1 | **IRT Defined, Configured, and Programmed** | Required | IRT must be enabled with the `FIRT_IRT` config bit (`#pragma config FIRT_IRT = ON`); by default IRT is disabled and the IRT regions are not protected. The IRT region must be defined using FPR registers (FPR0ST_START and FPR0END_END are offset values). Example: FPR0ST_START = 0x00 → IRT start = 0x800000, FPR0END_END = 0x0F → IRT end = 0x80FFFF. IRT firmware must be built and programmed into this protected region. |
 | 2 | **FSECDBG_SECDBG Config Bit** | ON (Enabled) | Secure Debug configuration bit in device config bits |
 | 3 | **FWPUCB_WPUCB Config Bit** | `0x5B9B12E4` | UCB (User Configuration Block) write protection - prevents further config changes |
 
@@ -145,7 +145,7 @@ The following table lists **all mandatory conditions** that must be satisfied to
 - During **development**: Leave `FWPUCB_WPUCB` commented out to allow reprogramming
 - For **production**: Uncomment `#pragma config FWPUCB_WPUCB = 0x5B9B12E4` to enforce protection
 - All conditions must be verified before deployment
-- Check EAA (External Access Active) bit in IRTCTRL register to confirm secure debug is active
+- Check EAA (External Access Authorization) bit in IRTCTRL register: EAA = 0 before authentication confirms the device is locked and secure debug is active; EAA = 1 after successful authentication
 
 <a name="14-scope-of-irt-firmware-projects"></a>
 ### 1.4 Scope of IRT Firmware Projects
@@ -154,7 +154,7 @@ These example IRT firmware projects **demonstrate only the Secure Debug feature*
 
 **What These Examples Include:**
 - ✅ Secure Debug authentication using ECDSA P&#8209;384
-- ✅ Secure Debug Service Mode Entry communication protocol implementation
+- ✅ Secure Debug Service Mode communication protocol implementation
 - ✅ Challenge-response cryptographic verification
 - ✅ IRT firmware structure and configuration
 - ✅ Rate limiting and timeout mechanisms
@@ -180,15 +180,16 @@ The following tools, software, and hardware are required to build the IRT progra
 
 1. **MPLAB® X IDE** v6.35
 2. **XC&#8209;DSC Compiler** v3.31.0 or higher
-3. **PICkit® 5 Tool Pack** – v3.0.1195 or above
-4. **OpenSSL** – Required for ECDSA key pair generation during pre-build stage
-5. **Secure Debug Script Utils** – A Python script present in the secure-debug-script-utils folder, used to authenticate the device and enable secure debug access
-6. **Tera Term** or any equivalent serial terminal application
+3. **dsPIC33AK-MP_DFP** (Device Family Pack) – v1.5.269 or above
+4. **PICkit® 5 Tool Pack** – v3.0.1195 or above
+5. **OpenSSL** – Required for ECDSA key pair generation during pre-build stage
+6. **Secure Debug Script Utils** – A Python script present in the secure-debug-utils folder, used to authenticate the device and enable secure debug access
+7. **Tera Term** or any equivalent serial terminal application
    - Baud Rate: 115200
    - Data Bits: 8
    - Parity: None
    - Stop Bits: 1
-7. **Python** – v3.12.2 (from Python Software Foundation)
+8. **Python** – v3.12.2 (from Python Software Foundation)
 
 <a name="22-hardware"></a>
 ### 2.2 Hardware
@@ -207,14 +208,14 @@ The following Microchip debugger tools are used for testing the secure debug fea
 
 The table below lists the specific hardware requirements for all example projects (IRT and application):
 
-| IRT Project | Application Project | Target Device DIM | Target Board | Compatible Debugger | Notes |
+| IRT Project | Application Project | Target Device | Target Board | Compatible Debugger | Notes |
 |-------------|--------------------------|-------------------|--------------|---------------------|-------|
-| **dspic33a-curiosity-nano/<br>dspic33ak-secure-debug-curiosity-nano.X** | **dspic33a-curiosity-nano/<br>dspic33ak-demo-application.X** | dsPIC33AK512MPS506 | dsPIC33AK512MPS506 Curiosity Nano Evaluation Kit | PICkit® 5 | Curiosity Nano has onboard PKOB Nano debugger which **does not support Secure Debug Service Mode Entry entry**. Use external PICkit® 5. See [PICKit5 Connections](dspic33a-curiosity-nano/PICKit5_Connections.md) for wiring. |
+| **dspic33a-curiosity-nano/<br>dspic33ak-secure-debug-curiosity-nano.X** | **dspic33a-curiosity-nano/<br>dspic33ak-demo-application.X** | dsPIC33AK512MPS506 | dsPIC33AK512MPS506 Curiosity Nano Evaluation Kit | PICkit® 5 | Curiosity Nano has onboard PKOB Nano debugger which **does not support Secure Debug Service Mode entry**. Use external PICkit® 5. See [PICKit5 Connections](dspic33a-curiosity-nano/PICKit5_Connections.md) for wiring. |
 | **dspic33ak256mps306/<br>dspic33ak-secure-debug.X** | **dspic33ak256mps306/<br>dspic33ak-demo-application.X** | dsPIC33AK256MPS306 DIM | dsPIC33A Curiosity Platform Development Board | PICkit® 5, PKOB4 | PKOB4: Onboard debugger (no external connection). PICkit® 5: External, connect to ICSP header. |
 | **dspic33ak512mps512/<br>dspic33ak-secure-debug.X** | **dspic33ak512mps512/<br>dspic33ak-demo-application.X** | dsPIC33AK512MPS512 DIM | dsPIC33A Curiosity Platform Development Board | PICkit® 5, PKOB4 | PKOB4: Onboard debugger (no external connection). PICkit® 5: External, connect to ICSP header. |
 
 **Additional Hardware Notes:**
-- **Curiosity Nano boards:** Onboard PKOB Nano debugger does NOT support Secure Debug Service Mode Entry entry. External PICkit® 5 required.
+- **Curiosity Nano boards:** Onboard PKOB Nano debugger does NOT support Secure Debug Service Mode entry. External PICkit® 5 required.
 - **Curiosity Platform boards:** 
   - **PKOB4:** Onboard debugger, no external connection required
   - **PICkit® 5:** External debugger, requires connection to ICSP header
@@ -248,7 +249,7 @@ The following IRT firmware projects implement secure debug authentication:
 - **Configures ALL device configuration bits** (FPR, FSECDBG, FWPUCB, FICD, etc.) - application projects inherit these settings
 - Manages secure debug entry and authentication flow
 - Stops IRT peripherals, relocates IVT, sets DONE bit to lock IRT
-- Transfers control to application via function pointer
+- Transfers control to the application through its reset vector (the word at 0x810000), so the application's C runtime runs before its `main()`
 
 <a name="312-example-application-projects"></a>
 #### 3.1.2 Example Application Projects
@@ -260,7 +261,8 @@ The following application projects run outside the IRT protected region:
 3. `dspic33ak512mps512/dspic33ak-demo-application.X` – Application for dsPIC33AK512MPS512 device
 
 **Application Features:**
-- Located outside IRT region (starts at 0x811400 - APPLICATION_START_ADDRESS)
+- Located outside IRT region (starts at 0x810000 with its interrupt vector table; code follows at 0x811000)
+- Entered through its own C runtime start-up (`__reset`), so initialised and zero-initialised globals are set up before `main()`
 - Relocated interrupt vector table to application region (0x810000)
 - Simple LED toggle application to demonstrate successful execution
 - UART output to indicate application is running
@@ -276,10 +278,10 @@ The application projects require specific MPLAB X IDE configuration for IVT relo
    <property key="oXC16ld-extra-opts" value="-Wl,--ivt=0x810000"/>
    ```
    - This linker option tells the compiler to place the application's interrupt vector table at address **0x810000**
-   - Located in: `Project Properties → XC16 Linker → Additional Options`
+   - Located in: `Project Properties → XC-DSC → xc-dsc-ld → Additional Options`
    - Must match `APPLICATION_IVT_BASE_ADDRESS` defined in `common.h`
 
-2. **Runtime IVT Base Configuration** (Required in application startup code):
+2. **Runtime IVT Base Configuration** (Performed by the IRT firmware before jumping to the application):
    ```c
    __builtin_setIVTBASE((void *)APPLICATION_IVT_BASE_ADDRESS);  // 0x810000
    ```
@@ -297,11 +299,11 @@ The application projects require specific MPLAB X IDE configuration for IVT relo
 <a name="314-build-and-integration-workflow"></a>
 #### 3.1.4 Build and Integration Workflow
 
-The application project is configured as a **loadable project** within the IRT project. This approach simplifies the build process by automatically building both projects and combining their hex files into a single unified binary.
+The application project is already configured as a **loadable project** within each of the example IRT projects listed in [Section 3.1.1 Example IRT Firmware Projects](#311-example-irt-firmware-projects). This approach simplifies the build process by automatically building both projects and combining their hex files into a single unified binary.
 
-**Configure Application as Loadable Project**
+**Configure Application as Loadable Project (custom projects only)**
 
-To add the application project as a loadable project to the IRT project:
+The example projects need no extra setup. Follow these steps only when creating your own IRT or application project, to add the application project as a loadable project to the IRT project:
 
 1. Open the IRT project in MPLAB X IDE (e.g., `dspic33a-curiosity-nano/dspic33ak-secure-debug-curiosity-nano.X`)
 2. Right-click on the IRT project in the Projects window and select **Properties**
@@ -314,7 +316,7 @@ The application project is now linked to the IRT project, and MPLAB X IDE automa
 **Build Process**
 
 When you build the IRT project, the following occurs:
-- Pre-build: Creates public/private key pair for authentication
+- Pre-build: Creates a demo public/private key pair if one does not already exist (existing keys in `ecdsaKeys/keystore` are reused)
 - Builds IRT firmware with secure debug authentication
 - Automatically builds the loadable application project
 - Combines both hex files (IRT + Application) into single output
@@ -329,7 +331,7 @@ When you build the IRT project, the following occurs:
 
 - **Application Firmware:**
   - User application with relocated IVT at 0x810000
-  - Entry point at APPLICATION_START_ADDRESS (0x811400)
+  - Entered through the reset-vector word at APPLICATION_RESET_VECTOR_ADDRESS (0x810000), which holds the address of the application's `__reset`
   - LED toggle and UART output demonstration
 
 **Programming**
@@ -342,6 +344,10 @@ Program the combined hex file to the device. The single unified hex file contain
 
 <a name="32-linker-configuration-and-memory-layout"></a>
 ### 3.2 Linker Configuration and Memory Layout
+
+> **Note:** All memory configurations and linker file changes described in this section are implemented specifically for the **Demo application and IRT demo projects** included in this repository. These memory layouts and settings can be modified and customized based on user application requirements.
+
+> **Note: Single-partition example.** The example IRT and application projects are written for the device in **single-partition mode**. The linker scripts still contain the `#ifdef __DUAL_PARTITION` sections from the Microchip device linker script, but none of the projects defines `__DUAL_PARTITION`, so those sections are not used in any build. They are **not supported or tested** with this example, and their `program` regions do not reflect the IRT and application layout described below. Using dual-partition (dual boot) mode would need its own layout for the IRT, the application and the protected regions, which is outside the scope of this example.
 
 <a name="321-overview"></a>
 #### 3.2.1 Overview
@@ -359,7 +365,7 @@ The IRT firmware occupies the protected region at the start of Flash memory. The
 |--------|---------------|------|-------------|
 | **Reset Vector** | 0x800000 - 0x800003 | 4 bytes | Device reset entry point |
 | **IRT Program** | 0x800004 - 0x80FFDF | ~64 KB - 32 bytes | IRT IVT + IRT firmware code (authentication) - IVT and code share same region |
-| **Reserved** | 0x80FFE0 - 0x80FFFF | 32 bytes | Hardware-required reserved region |
+| **Reserved** | 0x80FFE0 - 0x80FFFF | 32 bytes | Reserved region |
 | **IRT Total** | 0x800000 - 0x80FFFF | 64 KB | Complete protected IRT region |
 
 **For XC&#8209;DSC Versions Below v3.20:**
@@ -369,7 +375,7 @@ The IRT firmware occupies the protected region at the start of Flash memory. The
 | **Reset Vector** | 0x800000 - 0x800003 | 4 bytes | Device reset entry point |
 | **IRT IVT** | 0x800004 - 0x800FFF | ~4 KB | IRT interrupt vector table (separate allocation) |
 | **IRT Code** | 0x801000 - 0x80FFDF | ~60 KB - 32 bytes | IRT firmware (authentication) |
-| **Reserved** | 0x80FFE0 - 0x80FFFF | 32 bytes | Hardware-required reserved region |
+| **Reserved** | 0x80FFE0 - 0x80FFFF | 32 bytes | Reserved region |
 | **IRT Total** | 0x800000 - 0x80FFFF | 64 KB | Complete protected IRT region |
 
 **Compiler Version Impact on IRT Space:**
@@ -392,8 +398,8 @@ The IRT firmware occupies the protected region at the start of Flash memory. The
 **Key Points:**
 - IRT region is protected by FPR (Flash Protection Registers)
 - Contains `main()` and `IRT_Secure_Debug_App()` functions
-- Last 32 bytes (0x80FFE0-0x80FFFF) are hardware-required reserved region
-- Once DONE bit is set, IRT region becomes permanently locked (read-only)
+- Last 32 bytes (0x80FFE0-0x80FFFF) are a reserved region
+- Once DONE bit is set, IRT region becomes locked until the next reset (inaccessible)
 - All configuration fuses (FCP, FICD, FSECDBG, etc.) are managed by IRT project only
 
 <a name="323-application-project-memory-layout"></a>
@@ -404,15 +410,28 @@ The application firmware must be located outside the IRT protected region:
 | Region | Address Range | Size | Description |
 |--------|---------------|------|-------------|
 | **Application IVT** | 0x810000 - 0x810FFF | 4 KB | Relocated interrupt vector table |
-| **Application Code** | 0x811000 onwards | Variable | Application code region |
-| **Entry Point** | 0x811400 | - | Application main() entry address |
+| **Application Code** | 0x811000 up to the rate limiting storage | Variable | Application code region (ends where the rate limiting storage starts, see below) |
+| **Entry Point** | 0x810000 | 4 bytes | First word of the application IVT. Holds the address of the application's `__reset` (C runtime start-up), which then calls `main()`. `main()` itself is not at a fixed address |
+| **Rate Limiting Storage** | 0x87E000 - 0x87FFFF (512 KB devices) / 0x83E000 - 0x83FFFF (256 KB devices) | 8 KB | Two 4 KB pages owned by the IRT (FPR1). **Not available to the application** |
+
+**Application code size limit (linker script):**
+
+The application linker script caps the `program` region so that application code cannot be linked into the rate limiting storage pages. The pages are execute-disabled and writable only by the IRT.
+
+| Device | `program` ORIGIN | `program` LENGTH | Application code ends at |
+|--------|------------------|------------------|--------------------------|
+| dsPIC33AK512MPS512 / dsPIC33AK512MPS506 | 0x811000 | 0x6D000 | 0x87E000 |
+| dsPIC33AK256MPS306 | 0x811000 | 0x2D000 | 0x83E000 |
+
+The application linker scripts also contain a build-time `ASSERT` that fails the link if `ORIGIN(program) + LENGTH(program)` ever exceeds the start of the rate limiting storage. If you change `FPR1ST_START` in the IRT project, change this limit to the same address.
 
 **Key Points:**
 - Application IVT starts immediately after IRT at 0x810000 (not standard 0x800004)
 - IVTBASE is relocated to application region (0x810000) by IRT firmware (see [Section 3.2.4 Execution Sequence and Control Transfer](#324-execution-sequence-and-control-transfer))
-- Application entry point is at 0x811400 (defined in `common.h` as `APPLICATION_START_ADDRESS`)
+- Application entry is the reset-vector word at 0x810000 (defined in `common.h` as `APPLICATION_RESET_VECTOR_ADDRESS`). The IRT reads the address stored there (the application's `__reset`) and calls it
 - No gap required between IRT end (0x80FFFF) and application IVT start (0x810000)
 - Application cannot modify configuration fuses or IRT region
+- Application code must stay below the rate limiting storage (0x87E000 on 512 KB devices, 0x83E000 on 256 KB devices); the linker script enforces this
 
 <a name="324-execution-sequence-and-control-transfer"></a>
 #### 3.2.4 Execution Sequence and Control Transfer
@@ -430,7 +449,7 @@ The application firmware must be located outside the IRT protected region:
    ↓
 4. Return to main()
    ↓
-5. Stop IRT Peripherals (TMR1, UART1)
+5. Stop IRT Peripherals (SPI1, TMR1, UART1)
    ↓
 6. Relocate IVT to Application Region
    │  __builtin_setIVTBASE(0x810000)
@@ -438,8 +457,8 @@ The application firmware must be located outside the IRT protected region:
 7. Set DONE Bit (Prepare IRT Lock)
    │  IRTCTRLbits.DONE = 1 (firmware-writable, marks IRT execution complete)
    ↓
-8. Jump to Application (0x811400)
-   │  Via function pointer cast
+8. Call the Application's Reset Vector (word at 0x810000)
+   │  Via a function pointer placed at 0x810000; runs the application's __reset, then main()
    ↓
 9. PLCK Bit Automatically Set
    │  First instruction fetch outside IRT region → PLCK=1 (IRT partition locked)
@@ -451,26 +470,28 @@ The application firmware must be located outside the IRT protected region:
 - **DONE Bit:** Firmware-writable register bit in IRTCTRL. Set by IRT firmware at end of execution. MUST be set BEFORE jumping to application code.
 - **Peripheral Shutdown:** All IRT peripherals MUST be stopped before setting DONE bit
 - **IVT Relocation:** IVT relocation MUST complete before DONE bit is set
-- **Automatic Partition Lock:** After setting DONE bit and jumping to application, first instruction fetch outside IRT (0x80FFFF) automatically sets PLCK=1, permanently locking the IRT partition
+- **Automatic Partition Lock:** After setting DONE bit and jumping to application, the first instruction fetch outside the IRT region (beyond 0x80FFFF) automatically sets PLCK=1, locking the IRT partition until the next reset
 - **Post-Lock Behavior:** After PLCK=1, IRT code cannot execute; attempting to access IRT region triggers address error exception
 
 <a name="325-critical-memory-constraints"></a>
-#### 3.2.5 Critical Memory Constraints
+#### 3.2.5 Important Memory Requirements
 
 ⚠️ **IRT Project:**
 1. Code must NOT exceed 0x80FFDF (64 KB - 32 bytes reserved)
-2. **Reserved Region:** Last 32 bytes (0x80FFE0-0x80FFFF) are hardware-required and must not be used
+2. **Reserved Region:** Last 32 bytes (0x80FFE0-0x80FFFF) are reserved and must not be used. Hardware requirement: at least 32 bytes of separation between the end of the IRT firmware and the start of the application firmware, so the application code is not prefetched before the DONE bit is set
 3. **DONE Bit:** Must be set by firmware via `IRTCTRLbits.DONE = 1` after authentication completes, before jumping to application
 4. Must stop all peripherals before setting DONE bit
 5. Must configure IVTBASE via `__builtin_setIVTBASE(0x810000)` before jumping to application
 
 ⚠️ **Application Project:**
-1. Application entry point is at 0x811400 (APPLICATION_START_ADDRESS in common.h)
+1. Application entry is the reset-vector word at 0x810000 (APPLICATION_RESET_VECTOR_ADDRESS in common.h); it must hold the address of the application's `__reset`, which the linker writes. Do not pin `main()` to a fixed address
 2. Application IVT starts at 0x810000 (APPLICATION_IVT_BASE_ADDRESS in common.h)
-3. IVTBASE is set by IRT firmware before control transfer (application does NOT need to set this; see [Section 3.2.4 Execution Sequence and Control Transfer](#324-execution-sequence-and-control-transfer))
-4. Cannot access memory below 0x810000
+3. IVTBASE is set by IRT firmware before control transfer (application does NOT need to set this; the application's `__reset` writes the same value again when it starts; see [Section 3.2.4 Execution Sequence and Control Transfer](#324-execution-sequence-and-control-transfer))
+4. Cannot access program flash below 0x810000 (the IRT region); RAM and peripheral registers remain accessible as normal
 5. Cannot modify configuration fuses (managed by IRT)
 6. Cannot read or execute IRT code after DONE bit set
+7. Application code must end before the rate limiting storage (0x87E000 on 512 KB devices, 0x83E000 on 256 KB devices). The `program` region in the application linker script is sized to this limit (LENGTH 0x6D000 / 0x2D000), and an `ASSERT` fails the build if it is exceeded
+8. Cannot write the rate limiting storage pages; they are writable only by the IRT (FPR1, RTYPE=IRT)
 
 ---
 
@@ -492,7 +513,7 @@ Select the appropriate **UART RX** and **UART TX** pins for serial communication
 
 **What UART Displays:**
 1. **IRTCTRL Register Status** – Shows the state of secure debug control registers including:
-   - EAA (External Access Authorized) bit status
+   - EAA (External Access Authorization) bit status
    - DBG (Debug access) bit status
    - IACT (IRT Interactive mode) bit status
    
@@ -505,7 +526,7 @@ Select the appropriate **UART RX** and **UART TX** pins for serial communication
    - Communication errors
    - Other diagnostic information
 
-4. **Test Mode Data (Optional)** – The `ENABLE_TEST_MODE` macro is already defined in the `common.h` file. Uncommenting this macro enables detailed logging of the following data:
+4. **Test Mode Data (Optional)** – The `ENABLE_TEST_MODE` macro is present in the `common.h` file but is commented out by default. Uncommenting this macro enables detailed logging of the following data:
    - Random numbers generated for challenge
    - Signature data received from the host
    - Protocol exchange information for debugging
@@ -515,18 +536,19 @@ Select the appropriate **UART RX** and **UART TX** pins for serial communication
 <a name="412-spi-configuration-secure-authentication-communication"></a>
 #### 4.1.2 SPI Configuration (Secure Authentication Communication)
 
-Configure the **SPI lines** using ICSP (In-Circuit Serial Programming) pins:
-1. **PGC** – SPI Clock
-2. **PGD** – SPI Data
-3. Set the SPI peripheral to **half-duplex mode**, as required by the IRT firmware
+Configure SPI communication using the ICSP (In-Circuit Serial Programming) pins:
+1. **PGC** — SPI Clock
+2. **PGD** — Shared SPI Data line (bidirectional)
+3. Configure the SPI peripheral for **half-duplex operation** to accommodate the single bidirectional PGD data line
 
 **SPI Purpose and Usage:**
-- **Primary Use:** Secure debug authentication and Secure Debug Service Mode Entry communication
-- **Direction:** Two-way half-duplex communication between debugger tool and IRT firmware
-- **Protocol:** Bidirectional data exchange for challenge-response authentication
+- Secure debug authentication
+- Secure Debug Service Mode communication
+- Bidirectional challenge-response data exchange between the debugger tool and the IRT firmware
 
-**Why SPI on ICSP Lines?**
-ICSP pins provide a natural SPI mapping: PGC serves as clock, PGD as data line. This eliminates the need for additional hardware connections and leverages existing debugger tool ICSP connections. For detailed technical explanation of pin mapping and protocol efficiency, see [Section 6.7.5 ICSP Lines Used for Communication](#675-icsp-lines-used-for-communication).
+**Important Notes:**
+- **Half-duplex SPI configuration is a firmware design choice** and is not inherently related to Secure Debug Service Mode. This mode is selected because the ICSP interface uses a single bidirectional PGD line for both transmit and receive operations.
+- For detailed technical explanation of why ICSP lines are used, pin mapping, and protocol details, see [Section 6.7.5 ICSP Lines Used for Communication](#675-icsp-lines-used-for-communication).
 
 <a name="42-hardware-setup"></a>
 ### 4.2 Hardware Setup
@@ -583,7 +605,7 @@ All example projects support the following debugger/programmer tools for secure 
 
 **For dsPIC33AK512MPS506 Curiosity Nano Evaluation Kit:**
 
-**⚠️ Important:** The Curiosity Nano board has an **onboard PKOB Nano debugger** that **does NOT support Secure Debug Service Mode Entry entry**. You must use an **external PICkit® 5** debugger.
+**⚠️ Important:** The Curiosity Nano board has an **onboard PKOB Nano debugger** that **does NOT support Secure Debug Service Mode entry**. You must use an **external PICkit® 5** debugger.
 
 **Wiring Requirements:**
 - The PICkit® 5 connection is **not straightforward** on Curiosity Nano boards
@@ -596,6 +618,8 @@ All example projects support the following debugger/programmer tools for secure 
 ## 5 Pre-Build Stage
 
 Pre-Build Stage is where we create the public and private key pairs used for authentication. The private key must be stored safely by the user, whereas the public key will be stored in the designated memory location.
+
+> **⚠️ Save your private key before programming the device.** The key pair is created once, in `ecdsaKeys/keystore/` (`private_key.pem` and `public_key.pem`), and is reused on later builds. Cleaning the project in MPLAB X does not delete it. These files are excluded from git, so deleting the `keystore` folder manually or building from a fresh clone creates a **new** pair. A device programmed with the old public key will no longer accept the new private key. The generated keys are for demonstration only; use securely generated keys for production.
 
 All pre-build and batch script files are located in the **ecdsaKeys** folder at the project root directory.
 
@@ -622,7 +646,7 @@ During the pre-build stage, a batch script located inside the **ecdsaKeys** fold
 
 When the script runs, it automatically generates:
 
-1. **keyStore/** –
+1. **keystore/** –
    1. Contains the generated private and public key pair
    2. Keys are generated using **OpenSSL**
 
@@ -653,13 +677,13 @@ The public key storage address is defined in the `generate_keystore.py` file and
 
 3. **Verify Address Requirements:**
    - ✅ Must be **within the IRT protected region** (0x800000 - 0x80FFFF for 64KB IRT)
-   - ✅ Must be **aligned to 4-byte boundary** (addresses ending in 0x000, 0x004, 0x008, etc.)
+   - ✅ Must be **aligned to a 16-byte boundary** (addresses ending in 0x00, 0x10, 0x20, etc.), since the smallest Flash program unit is a 128-bit word
    - ✅ Must have **sufficient space** for the public key:
-     - ECDSA P-256: ~96 bytes
-     - ECDSA P&#8209;384: ~132 bytes
-     - ECDSA P&#8209;521: ~168 bytes
+     - ECDSA P&#8209;256: ~64 bytes
+     - ECDSA P&#8209;384: ~96 bytes
+     - ECDSA P&#8209;521: ~132 bytes
    - ✅ Must **NOT overlap** with IRT code section or interrupt vector table
-   - ✅ Must be below 0x80FFE0 (32-byte hardware-required reserved region at end of IRT)
+   - ✅ Must be below 0x80FFE0 (32-byte reserved region at end of IRT)
 
 4. **Device-Specific Recommendations:**
 
@@ -672,9 +696,9 @@ The public key storage address is defined in the `generate_keystore.py` file and
    > **Note:** These are demonstration addresses. Adjust based on your IRT code size and memory requirements.
 
 5. **Update Related Files (if applicable):**
-   - If your application references the key address directly, update `common.h`:
+   - The IRT firmware reads the public key using the `KEY_ADDRESS` macro in `common/utils/read_public_key/read_public_key.c`. Update it to the same address used in `generate_keystore.py`:
      ```c
-     #define PUBLIC_KEY_ADDRESS 0x80D000
+     #define KEY_ADDRESS 0x80D000ul
      ```
    - Update linker script if you have custom memory sections for the public key
 
@@ -693,7 +717,7 @@ The public key storage address is defined in the `generate_keystore.py` file and
    - **Start address:** 0x800000
    - **IRT region size:** 64 KB (0x800000 - 0x80FFFF)
    - **IRT code limit:** 0x80FFDF (last 32 bytes reserved)
-   - **Reserved region:** 0x80FFE0 - 0x80FFFF (32 bytes, hardware-required)
+   - **Reserved region:** 0x80FFE0 - 0x80FFFF (32 bytes, reserved)
 3. These values can be customized using the linker script.
 
 ---
@@ -718,7 +742,7 @@ This section explains how to use the host-side authentication script to communic
 
 This installation will be performed automatically during script execution if dependencies are missing. Refer to the contents below for manual installation.
 
-Open a command prompt in the secure-debug-script-utils folder and install all required packages using:
+Open a command prompt in the repository root folder (where `requirements.txt` is located) and install all required packages using:
 
 ```
 pip install -r requirements.txt
@@ -761,7 +785,7 @@ Before running the script, ensure:
 <a name="64-running-the-script"></a>
 ### 6.4 Running the Script
 
-Open a command line prompt in the secure-debug-script-utils folder and run the following command:
+Open a command line prompt in the secure-debug-utils folder and run the following command:
 
 ```
 python secure-debug-utils.py --tool={DebuggerTool} --device={DeviceName} --privateKeyPath={PrivateKeyFilePath}
@@ -796,14 +820,18 @@ The debugger tool can be PICkit® 5 or PKOB4. Refer to the following table for t
 
 `--device`
 
-The target device name should be provided as input. Example: dsPIC33AK256MPS306
+The target device name should be provided as input. Supported values:
+
+- dsPIC33AK512MPS506
+- dsPIC33AK256MPS306
+- dsPIC33AK512MPS512
 
 <a name="653-private-key-file-path"></a>
 #### 6.5.3 Private Key File Path
 
 `--privateKeyPath`
 
-The private key file path should be passed as the third argument. The private key file must be from the public and private key pair created during the pre-build stage of the IRT project. Using any other private and public key pair will result in authentication failure, and debug access will not be granted.
+The private key file path must be passed using the `--privateKeyPath` argument. The private key file must be from the public and private key pair created during the pre-build stage of the IRT project. Using any other private and public key pair will result in authentication failure, and debug access will not be granted.
 
 <a name="654-additional-arguments"></a>
 #### 6.5.4 Additional Arguments
@@ -840,10 +868,10 @@ The script automatically:
 Scripts Supported :: [list of available commands]
 ```
 
-<a name="662-enter-secure-debug-service-mode-entry-and-user-confirmation"></a>
-#### 6.6.2 Enter Secure Debug Service Mode Entry and User Confirmation
+<a name="662-enter-secure-debug-service-mode-and-user-confirmation"></a>
+#### 6.6.2 Enter Secure Debug Service Mode and User Confirmation
 
-The script sends the MCHR sequence to enter Secure Debug Service Mode Entry mode and establish SPI communication on ICSP pins (PGC/PGD). For detailed technical information about this mode and the MCHR entry sequence, see [Section 6.7 Technical Details](#67-technical-details-secure-debug-service-mode-entry-icsp-mode-entry-and-mchr).
+The script sends the MCHR sequence to enter Secure Debug Service Mode and establish SPI communication on ICSP pins (PGC/PGD). For detailed technical information about this mode and the MCHR entry sequence, see [Section 6.7 Technical Details](#67-technical-details-secure-debug-service-mode-icsp-mode-entry-and-mchr).
 
 The script then prompts for user confirmation:
 ```
@@ -864,7 +892,7 @@ Once the user confirms authentication, the IRT firmware (`IRT_Secure_Debug_App()
 
 1. **System Initialization** – Initialize UART, SPI, TRNG, TMR1 peripherals
 2. **Status Report** – Print IRTCTRL register and BKBUG status via UART
-3. **IACT Verification** – Check if `IRTCTRLbits.IACT` is set (Secure Debug Service Mode Entry active)
+3. **IACT Verification** – Check if `IRTCTRLbits.IACT` is set (Secure Debug Service Mode active)
    - If IACT not set: Skip authentication, return immediately to `main()`
    - If IACT set: Proceed to rate limiting check
 
@@ -888,9 +916,9 @@ Once the user confirms authentication, the IRT firmware (`IRT_Secure_Debug_App()
    - 4 bytes device ID appended
    - Each challenge is unique per authentication attempt
 
-8. **Challenge Hash** – Compute SHA&#8209;384 hash of the 260-byte challenge
+8. **Challenge Transmission** – Send the 260-byte challenge to the debugger via SPI
 
-9. **Challenge Transmission** – Send hash to debugger via SPI
+9. **Challenge Hash** – Compute SHA&#8209;384 hash of the 260-byte challenge locally (the hash is not transmitted)
 
 10. **Signature Reception** – Receive ECDSA P&#8209;384 signature (96 bytes) from debugger
 
@@ -898,20 +926,9 @@ Once the user confirms authentication, the IRT firmware (`IRT_Secure_Debug_App()
 
 **Internal IRT Flow - Phase 4: Response Handling**
 
-12. **Verification Failure** – If signature verification fails:
-    - Increment failure counter in flash
-    - Save updated state to protected flash memory (FPR1) for persistence
-    - If failure count reaches 3: Lock device for 20-second timeout (persists across device resets)
-    - Report error via UART and return to authentication loop (Step 6)
+12. **Verification Failure** – The failure counter is incremented and saved to protected flash (FPR1). After 3 failures the device locks for 20 seconds, and the lockout persists across resets. The IRT reports the error via UART and returns to the authentication loop (Step 6). See [Section 6.6.7 Device Verifies Signature](#667-device-verifies-signature) for details.
 
-13. **Verification Success** – If signature verification succeeds:
-    - Reset failure counter to 0
-    - Save reset state to flash
-    - Set **DBG = 1** (Debug access enabled) in IRTCTRL register
-    - Set **EAA = 1** (External Access Authorized) in IRTCTRL register
-    - Clear BKBUG bit in FICD register to enable background debugging
-    - Close SPI peripheral
-    - Return `STATUS_SUCCESS` to `main()`
+13. **Verification Success** – The failure counter is reset, **DBG = 1** and **EAA = 1** are set in the IRTCTRL register, BKBUG is cleared and `STATUS_SUCCESS` is returned to `main()`, which then closes the SPI peripheral. See [Section 6.6.7 Device Verifies Signature](#667-device-verifies-signature) for details.
 
 <a name="664-receive-challenge-from-device"></a>
 #### 6.6.4 Receive Challenge from Device
@@ -989,10 +1006,9 @@ The device IRT firmware (`IRT_Secure_Debug_App()`) verifies the received signatu
    - Resets failure counter to 0
    - Saves cleared state to flash (clears any previous lockout history)
    - Sets **DBG = 1** (Debug access enabled) in IRTCTRL register
-   - Sets **EAA = 1** (External Access Authorized) in IRTCTRL register
+   - Sets **EAA = 1** (External Access Authorization) in IRTCTRL register
    - Clears BKBUG bit in FICD register to enable background debugging
-   - Closes SPI peripheral and cleans up communication
-   - Returns `STATUS_SUCCESS` to `main()`
+   - Returns `STATUS_SUCCESS` to `main()`, which closes the SPI peripheral (see [Section 6.6.8](#668-irt-completes-and-transfers-control-to-application))
 
 <a name="668-irt-completes-and-transfers-control-to-application"></a>
 #### 6.6.8 IRT Completes and Transfers Control to Application
@@ -1000,6 +1016,7 @@ The device IRT firmware (`IRT_Secure_Debug_App()`) verifies the received signatu
 After successful authentication, `IRT_Secure_Debug_App()` returns `STATUS_SUCCESS` to `main()`:
 
 1. **Peripheral Shutdown**: `main()` stops all IRT peripherals
+   - Closes SPI1 (debugger communication), on every path, including authentication failures and timeouts
    - Stops TMR1 (timing peripheral used by rate limiting)
    - Deinitializes UART1 (debug output)
    - ⚠️ **Critical:** Prevents IRT interrupt handlers from executing after IRT region is locked
@@ -1013,16 +1030,17 @@ After successful authentication, `IRT_Secure_Debug_App()` returns `STATUS_SUCCES
    - Signals to hardware that IRT execution is complete
    - Prepares for automatic PLCK bit activation
 
-4. **Jump to Application**: `main()` transfers control to application code
-   - Jumps to 0x811400 (APPLICATION_START_ADDRESS) via function pointer cast
+4. **Call the Application's Reset Vector**: `main()` transfers control to application code
+   - Reads the word at 0x810000 (APPLICATION_RESET_VECTOR_ADDRESS), the address of the application's `__reset`, and calls it
+   - `__reset` sets up the stack, copies initial values into `.data`, clears `.bss`, then calls the application's `main()`
    - Application firmware now executes
 
 5. **Automatic IRT Partition Lock**: Hardware automatically sets PLCK bit
-   - Upon first instruction fetch outside IRT region (0x80FFFF), hardware sets PLCK=1
-   - PLCK=1 **permanently locks the IRT partition** – cannot be reset except with full device erase
-   - IRT region becomes read-only and inaccessible
+   - Upon the first instruction fetch outside the IRT region (beyond 0x80FFFF), hardware sets PLCK=1
+   - PLCK=1 **locks the IRT partition until the next reset**
+   - IRT region becomes inaccessible
    - Attempting to execute IRT code after PLCK=1 triggers address error exception
-   - Rate limiting storage at 0x87F000 remains accessible for reading (read-only protection)
+   - Rate limiting storage (0x87E000 - 0x87FFFF on 512 KB devices, 0x83E000 - 0x83FFFF on 256 KB devices) is also inaccessible to the application after PLCK=1 (FPR1 is an IRT region)
 
 6. **Application Execution**: Application runs in main loop
    - LED toggle demonstration to show successful execution
@@ -1034,7 +1052,7 @@ After successful authentication, `IRT_Secure_Debug_App()` returns `STATUS_SUCCES
 - IRTCTRL register status is printed (shows EAA, DBG, IACT bits)
 - BKBUG status displayed before and after clearing
 - Success or error messages with detailed status codes
-- IRT reports "Jumping to application at 0x..." before control transfer
+- IRT reports "Jumping to application via reset vector at 0x..." before control transfer
 
 <a name="669-script-completes"></a>
 #### 6.6.9 Script Completes
@@ -1067,17 +1085,17 @@ After successful authentication:
    - Debug session starts normally (breakpoints, stepping, variables)
 
 3. **Authentication Persistence:**
-   - Authentication remains valid until device reset (POR)
+   - Authentication remains valid until the next cold Reset (POR or BOR); MCLR, watchdog and software resets do not revoke it
    - No need to re-run script for multiple debug sessions
-   - After reset: Run script again to re-authenticate
+   - After a cold Reset (POR or BOR): Run script again to re-authenticate
 
 **Troubleshooting:**
 - If authentication fails, verify the private key matches the public key stored in the device
 - Check UART terminal for specific error messages
 - Ensure all secure debug configuration requirements are met (see [Section 1.3 Secure Debug Configuration Requirements](#13-secure-debug-configuration-requirements))
 
-<a name="67-technical-details-secure-debug-service-mode-entry-icsp-mode-entry-and-mchr"></a>
-### 6.7 Technical Details: Secure Debug Service Mode Entry, ICSP Mode Entry, and MCHR
+<a name="67-technical-details-secure-debug-service-mode-icsp-mode-entry-and-mchr"></a>
+### 6.7 Technical Details: Secure Debug Service Mode, ICSP Mode Entry, and MCHR
 
 <a name="671-rate-limiting-overview"></a>
 #### 6.7.1 Rate Limiting Overview
@@ -1092,33 +1110,49 @@ The IRT firmware implements persistent rate limiting to prevent brute-force atta
 - Lockout timeout **persists across POR (Power-On Reset)**
 
 **Storage Details:**
-- **Storage Address:** 0x87F000 (for 512KB devices) / 0x83F000 (for 256KB devices)
+- **Storage Region:** 8 KB, made of two 4 KB flash erase pages, protected by FPR1:
+
+  | Device | Slot A | Slot B | FPR1 region |
+  |--------|--------|--------|-------------|
+  | dsPIC33AK512MPS512 / dsPIC33AK512MPS506 | 0x87E000 | 0x87F000 | 0x87E000 - 0x87FFFF |
+  | dsPIC33AK256MPS306 | 0x83E000 | 0x83F000 | 0x83E000 - 0x83FFFF |
+
 - **Protection:** Flash Protection Register 1 (FPR1) with RTYPE=IRT
-- **Buffering:** Ping-pong storage with two slots (Slot A at base, Slot B at base+0x100)
+- **Buffering:** Ping-pong storage with two slots. **Each slot is in its own 4 KB erase page**, so erasing one slot never touches the other
 - **Data Integrity:** Each slot includes magic word (0x524C4D47 "RLMG"), version number, sequence counter, and CRC32 checksum
 - **State Stored:** Failure counter, lockout status, timeout timestamps
+
+**How a save works (power-loss protection):**
+1. Read both slots and validate each (magic, version, CRC32)
+2. Pick the target: the slot with the older sequence number (or slot A on the first write)
+3. Erase the target slot's page, then write the new record with the next sequence number
+4. The other slot still holds the previous valid record, so a power cut during the save leaves one valid copy
+
+On load, the valid slot with the highest sequence number is used. If neither slot is valid and they are not both erased, the state is treated as corrupt and the device **fails closed** (locked, maximum failed attempts). If both slots are erased, the device is treated as being on its first boot and starts unlocked with zero failed attempts.
+
+> **Note:** Flash can only be written after a page erase and a 128-bit flash word should not be programmed twice, which is why every save erases a page. Putting the two slots in separate pages is what keeps one copy valid during that erase.
 
 **Implication for Testing:**
 - If device is locked from previous failed attempts, you must wait the full 20-second timeout before retrying
 - Verify correct private key before first attempt to avoid unnecessary lockout
-- For advanced configuration, see [Note 14](#rate-limiting-storage-protection-with-fpr1)
+- For advanced configuration, see Note 14 in [Section 7 Notes](#7-notes)
 
 ---
 
-<a name="672-what-is-secure-debug-service-mode-entry"></a>
-#### 6.7.2 What is Secure Debug Service Mode Entry?
+<a name="672-what-is-secure-debug-service-mode"></a>
+#### 6.7.2 What is Secure Debug Service Mode?
 
-**Secure Debug Service Mode Entry** is a special test mode designed specifically for IRT (Immutable Root of Trust) firmware interaction. It provides a secure communication channel between external debugger tools and the device when IRT is enabled.
+**Secure Debug Service Mode** is a special test mode designed specifically for IRT (Immutable Root of Trust) firmware interaction. It provides a secure communication channel between external debugger tools and the device when IRT is enabled.
 
 **Basic Characteristics:**
 - **Entry Requirement:** Only available when IRT (Immutable Root of Trust) is enabled
 - **Purpose:** Signals to the device that an external tool wants to communicate with IRT firmware
 - **Execution Behavior:** Device executes user program Flash, where IRT firmware executes first and takes full control
 
-<a name="673-secure-debug-service-mode-entry-special-access-privileges"></a>
-#### 6.7.3 Secure Debug Service Mode Entry Special Access Privileges
+<a name="673-secure-debug-service-mode-special-access-privileges"></a>
+#### 6.7.3 Secure Debug Service Mode Special Access Privileges
 
-Secure Debug Service Mode Entry has unique access exemptions that other test modes do not have:
+Secure Debug Service Mode has unique access exemptions that other test modes do not have:
 
 - Full access to **User Program/Data Flash** (read, write, execute) even when code protect is enabled
 - Ability to **erase and program Flash** even when TPED (Test/Programming/Erase Disable) is enabled
@@ -1127,12 +1161,12 @@ Secure Debug Service Mode Entry has unique access exemptions that other test mod
 **Key Security Principle:**
 > "When both code protect and TPED are enabled, external tools cannot enable debug, access user program or user data Flash, modify Flash, or disable code protect. Programming and erase of Flash can only be done in mission mode or IRT interactive mode (Secure Debug Service Mode Entry)."
 
-This means **Secure Debug Service Mode Entry is the ONLY external path** for accessing a fully locked device.
+This means **Secure Debug Service Mode is the ONLY external path** for accessing a fully locked device.
 
-<a name="674-secure-debug-service-mode-entry-use-cases"></a>
-#### 6.7.4 Secure Debug Service Mode Entry Use Cases
+<a name="674-secure-debug-service-mode-use-cases"></a>
+#### 6.7.4 Secure Debug Service Mode Use Cases
 
-Secure Debug Service Mode Entry can be used for various secure operations:
+Secure Debug Service Mode can be used for various secure operations:
 1. **Device Identification** – Query device information securely
 2. **Device Status Queries** – Check security status, configuration
 3. **Key Updates** – Provision or update cryptographic keys
@@ -1155,7 +1189,7 @@ The secure debug authentication uses the standard ICSP programming pins for comm
 
 **SPI Communication Support:**
 - Half-duplex SPI slave/client communication over PGC/PGD is **always supported** on dsPIC33AK devices
-- This capability is **not specific** to Secure Debug Mode entry, Secure Debug, or PPS (Peripheral Pin Select) configuration
+- This capability is **not specific** to Secure Debug Service Mode, Secure Debug, or PPS (Peripheral Pin Select) configuration
 - The SPI interface is inherently available for firmware-defined protocols over the ICSP pins
 
 **Communication Protocol:**
@@ -1168,19 +1202,19 @@ The secure debug authentication uses the standard ICSP programming pins for comm
 For detailed information on ICSP programming specifications, refer to the official documentation:
 [dsPIC33AK512MC510 and dsPIC33AK512MPS512 Family Programming Specification (DS70005509)](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/ProgrammingSpecifications/dsPIC33AK512MC510-and-dsPIC33AK512MPS512-Family-Programming-Specification-DS70005509.pdf)
 
-<a name="676-secure-debug-service-mode-entry-entry-sequence-mchr"></a>
-#### 6.7.6 Secure Debug Service Mode Entry Entry Sequence: MCHR
+<a name="676-secure-debug-service-mode-entry-sequence-mchr"></a>
+#### 6.7.6 Secure Debug Service Mode Entry Sequence: MCHR
 
-**Secure Debug Service Mode Entry Entry via MCHR:**
-1. Secure Debug Service Mode Entry mode is entered by sending a **32-bit entry sequence** on the PGC/PGD pins
+**Secure Debug Service Mode entry via MCHR:**
+1. Secure Debug Service Mode is entered by sending a **32-bit entry sequence** on the PGC/PGD pins
 2. The entry sequence is: **`0x4D434852`** (ASCII: **"MCHR"**)
 3. Upon detecting this sequence, the device:
-   - Enters Secure Debug Service Mode Entry mode
+   - Enters Secure Debug Service Mode
    - Sets **`IRTCTRLbits.IACT = 1`** (IRT Interactive mode active)
    - Transfers control to IRT firmware for authentication
 
 **Why "MCHR"?**
-The MCHR sequence is a predefined entry pattern recognized by the device hardware to trigger Secure Debug Service Mode Entry mode entry. It serves as a handshake initiation sequence between the debugger and the device.
+The MCHR sequence is a predefined entry pattern recognized by the device hardware to trigger Secure Debug Service Mode entry. It serves as a handshake initiation sequence between the debugger and the device.
 
 ---
 
@@ -1188,8 +1222,8 @@ The MCHR sequence is a predefined entry pattern recognized by the device hardwar
 ### 6.8 Debug Access Behavior
 
 1. After successful authentication → External debug access is enabled
-2. On **Power-On Reset (POR)** → Access is automatically revoked
-3. Re-authentication is required after each reset
+2. On a cold Reset (**Power-On Reset (POR)** or **Brown-Out Reset (BOR)**) → Access is automatically revoked
+3. Re-authentication is required after each cold Reset
 
 > If authentication gets stuck in the middle and eventually fails, stop the running command and re-run it.
 
@@ -1204,7 +1238,7 @@ MPLAB X IDE provides a **"Launch Debugger Main Project"** option that allows you
 Before using Launch Debugger option:
 1. ✅ **Device already programmed** with your application code
 2. ✅ **Authentication completed successfully** using the secure debug script
-3. ✅ **BKBUG flag cleared** by the authentication script (see [Section 6.9.2 What is BKBUG?](#692-what-is-bkbug))
+3. ✅ **BKBUG flag cleared** by the IRT firmware after successful authentication (see [Section 6.9.2 What is BKBUG?](#692-what-is-bkbug))
 4. ✅ **PICkit® 5 connected** to device via ICSP pins
 
 **Important:** Both authentication and BKBUG clearing must be completed. If either is missing, the debugger will fail to launch.
@@ -1212,7 +1246,7 @@ Before using Launch Debugger option:
 <a name="692-what-is-bkbug"></a>
 #### 6.9.2 What is BKBUG?
 
-BKBUG is a configuration fuse-bit within the User Configuration Area (UCA) that controls device execution mode. When cleared by the authentication script, it enables background debugging, allowing the debugger to attach to the running application without reprogramming.
+BKBUG is a configuration fuse-bit within the User Configuration Area (UCA) that controls device execution mode. When cleared by the IRT firmware after successful authentication, it enables background debugging, allowing the debugger to attach to the running application without reprogramming.
 
 <a name="693-enable-launch-debugger-option"></a>
 #### 6.9.3 Enable Launch Debugger Option
@@ -1281,7 +1315,7 @@ Failed to reset the device
 <a name="7-notes"></a>
 ## 7 Notes
 
-1. Do not uncomment the line `#pragma config FWPUCB_WPUCB = 0x5B9B12E4` in config_bits.c during the development stage. Uncommenting this enables write protection of the UCB area, which prevents further programming and erasing of the device. Check that the EAA Bit is enabled (status of IRTCTRL register is printed via serial communication) to ensure Secure Debug is active.
+1. Do not uncomment the line `#pragma config FWPUCB_WPUCB = 0x5B9B12E4` in config_bits.c during the development stage. Uncommenting this enables write protection of the UCB (User Configuration Block) area, which prevents further changes to the device configuration bits. It is also required for the secure debug access controls to take effect, and device access is only provided when the EAA and DBG bits are set through authentication. If the device is not authenticated, EAA remains 0 and the device stays locked: all external access through the debug and programming interfaces is disabled. Check the EAA bit (status of IRTCTRL register is printed via serial communication): EAA = 0 before authentication confirms Secure Debug is active.
    
    During development, external debug access is not disabled because the FWPUCB (UCB write protection config bit) is not configured. As a result, users can still debug and reprogram the device. Uncomment this line **only for production**.
 
@@ -1289,9 +1323,7 @@ Failed to reset the device
 
 <img src="images/device_revision_id.png" alt="Device ID reference" width="400">
 
-3. The following debugger tools are supported for secure debug authentication and communication with the IRT firmware:
-   - **PICkit® 5** (all boards)
-   - **PKOB4** (dsPIC33A Curiosity Platform Development Board)
+3. The supported debugger tools are listed in [Section 4.2.1 Debugger Setup](#421-debugger-setup).
 
 4. All configuration requirements to enable Secure Debug are documented in **Section 1.3 Secure Debug Configuration Requirements**. If any configuration is missed, secure debug will not be enabled.
 
@@ -1306,12 +1338,12 @@ Failed to reset the device
    2. Programming
    3. Erasing
 
-7. When authentication is done and external access bit enabled (EAA):
+7. When authentication is done and the EAA bit is set:
    1. Application code changes can be programmed into the device
-   2. IRT code changes programming is **NOT** possible
-   3. Once the IRT region is programmed and all conditions that enable the secure debug features are met, IRT is not allowed to change.
+   2. Programming IRT code changes is **NOT** possible
+   3. Once the IRT region is programmed and all conditions that enable the secure debug features are met, the IRT cannot be changed.
 
-8. All the memory locations mentioned as part of this code can be changed based on the user requirements.
+8. All the memory locations mentioned in this document can be changed based on user requirements.
 
 9. All the pin configurations you see in the IRT project are for the board and the device mentioned under the hardware section. The pins vary for different devices and different board configurations.
 
@@ -1329,13 +1361,17 @@ Failed to reset the device
     - IRT peripherals are stopped and IVT is relocated to application region
     - DONE bit is set by firmware before jumping to application
     - Hardware automatically locks IRT region (PLCK=1) upon first instruction outside IRT
-    - Application then executes in its designated memory region (starting at 0x811400)
+    - Application then starts through its reset vector (word at 0x810000) and executes in its designated memory region
     - See [Sections 3.2.2-3.2.3](#322-irt-project-memory-layout) for complete memory layout details
 
-13. **CAM Library Usage and Code Size Optimization:** The example IRT projects include the complete Cryptographic Acceleration Module (CAM) library, which results in a larger code footprint. To optimize memory usage, users can selectively integrate only the specific CAM library functions required for their authentication implementation. By including only the necessary cryptographic functions (e.g., ECDSA verification, SHA&#8209;384 hashing), the overall code size can be significantly reduced while maintaining the required security functionality.
+13. **CAM Library Usage and Code Size Optimization:** The example IRT projects include the complete Cryptographic Accelerator Module (CAM) library, which results in a larger code footprint. To optimize memory usage, users can selectively integrate only the specific CAM library functions required for their authentication implementation. By including only the necessary cryptographic functions (e.g., ECDSA verification, SHA&#8209;384 hashing), the overall code size can be significantly reduced while maintaining the required security functionality.
 
 14. **Rate Limiting Storage Protection with FPR1:** Advanced configuration details for the rate limiting mechanism described in [Section 6.7.1 Rate Limiting Overview](#671-rate-limiting-overview).
-    - **Storage Address:** 0x87F000 (512KB devices, FPR1ST_START=0x7F) / 0x83F000 (256KB devices, FPR1ST_START=0x3F)
-    - **Protection:** FPR1 with RTYPE=IRT ensures write access only during IRT execution, read-only access after PLCK=1
-    - **Customization:** Users can modify storage address and FPR1 configuration in config_bits.c and rate_limiting_storage.h based on application memory layout requirements
+    - **Storage Address:** Slot A at 0x87E000 and Slot B at 0x87F000 (512KB devices, FPR1ST_START=0x7E, FPR1END_END=0x7F) / Slot A at 0x83E000 and Slot B at 0x83F000 (256KB devices, FPR1ST_START=0x3E, FPR1END_END=0x3F). Each slot occupies its own 4 KB erase page
+    - **Protection:** FPR1 with RTYPE=IRT ensures write access only during IRT execution, and the region is inaccessible after PLCK=1. The region is execute-disabled
+    - **Region size:** The register values are 4 KB page offsets (see Note 5), and the end offset is inclusive. Two pages (start offset 0x7E, end offset 0x7F) give the 8 KB region 0x87E000 - 0x87FFFF
+    - **Customization:** Users can modify storage addresses and the FPR1 configuration in config_bits.c and rate_limiting_storage.h. Keep these in step:
+      - the two slot addresses must be in different 4 KB pages, both inside the FPR1 region
+      - `FPR1ST_START` / `FPR1END_END` must cover both pages
+      - the application linker script `program` LENGTH (and its `ASSERT`) must end at or before the FPR1 start address, and the IRT project must not place code in the region
 ---

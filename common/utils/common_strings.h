@@ -146,7 +146,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #define FMT_VER_MISMATCH "Ver mismatch: exp " FMT_ULONG " got " FMT_ULONG
 
 /** @brief CRC mismatch format */
-#define FMT_CRC_MISMATCH "CRC fail: exp " FMT_HEX32L " got " FMT_HEX32L
+#define FMT_CRC_MISMATCH "CRC fail: stored " FMT_HEX32L " calc " FMT_HEX32L
 
 /* =============================================================================
  * Usage Example:

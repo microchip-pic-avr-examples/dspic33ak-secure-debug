@@ -19,7 +19,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
     software and any derivatives exclusively with Microchip products. 
     You are responsible for complying with 3rd party license terms  
     applicable to your use of 3rd party software (including open source  
-    software) that may accompany Microchip software. SOFTWARE IS ?AS IS.? 
+    software) that may accompany Microchip software. SOFTWARE IS "AS IS." 
     NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS 
     SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,  
     MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT 
@@ -82,8 +82,8 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
 // FPR1CTRL
 // ============================================================================
-// FPR1: Rate Limiting Storage Protection (0x83F000 - 0x83FFFF)
-// dsPIC33AK256MPS306 uses 0x83FD00 for rate limiting (different from 512KB variant)
+// FPR1: Rate Limiting Storage Protection (0x83E000 - 0x83FFFF, 8KB = 2 x 4KB pages)
+// dsPIC33AK256MPS306 (256KB device): Slot A page 0x83E000, Slot B page 0x83F000
 // RTYPE=IRT restricts writes to IRT execution only (PLCK=0)
 // Application code (PLCK=1) cannot modify rate limiting storage
 // ============================================================================
@@ -97,12 +97,13 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #pragma config FPR1CTRL_PSEL = BOTH    //Partition Select->Both Panels
 
 // FPR1ST
-// Address calculation: 0x83F000 = 0x800000 + (0x3F × 0x1000)
-// Rate limiting at 0x83FD00 falls within this 4KB page
-#pragma config FPR1ST_START = 0x3F    //Region start address bits (0x83F000 - rate limiting storage page)
+// Address calculation: 0x83E000 = 0x800000 + (0x3E * 0x1000)
+// Region spans pages 0x3E (Slot A) and 0x3F (Slot B)
+#pragma config FPR1ST_START = 0x3E    //Region start address bits (0x83E000 - first rate limiting page, Slot A)
 
 // FPR1END
-#pragma config FPR1END_END = 0x3F    //Region end address bits (0x83FFFF - 4KB page)
+// END is inclusive: END[11:0] is fixed at 0xFFF, so page 0x3F ends at 0x83FFFF
+#pragma config FPR1END_END = 0x3F    //Region end address bits (0x83FFFF - last rate limiting page, Slot B)
 
 // FPR2CTRL
 #pragma config FPR2CTRL_RDIS = ON    //Region protection disable bit->Protection is disabled
@@ -204,7 +205,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #pragma config FIRT_IRT = ON    //Immutable Root of Trust Enable bit->Immutable root of trust (IRT) regions are disabled
 
 // FSECDBG
-#pragma config FSECDBG_SECDBG = ON    //Secure Debug Enable bit->Secure Debug is Disabled
+#pragma config FSECDBG_SECDBG = ON    //Secure Debug Enable bit->Secure Debug is Enabled
 
 // FPED
 #pragma config FPED_ICSPPED = OFF    //ICSP Program and Erase disable bit->ICSP can program and erase

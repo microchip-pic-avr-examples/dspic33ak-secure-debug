@@ -45,7 +45,8 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #ifndef DEBUG_LOG_H
 #define DEBUG_LOG_H
 
-#include <stdio.h>
+/* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
+#include <stdio.h>  /* Deviation: Debug/development logging only */
 
 /* =============================================================================
  * Log Level Configuration

@@ -71,15 +71,17 @@ MEMORY
 
   /* Demo Application IVT - relocated from IRT's IVT at 0x800004
    * Memory layout:
-   * - IRT: 0x800000-0x80FFDF (60KB - 32 bytes)
+   * - IRT: 0x800000-0x80FFDF (64KB - 32 bytes, locked after DONE)
    * - IRT Reserved: 0x80FFE0-0x80FFFF (32 bytes, hardware requirement)
    * - App IVT: 0x810000-0x810FFF (4KB)
    * - App Code: 0x811000 onwards
    */
   app_ivt (xr)   : ORIGIN = 0x810000,      LENGTH = 0x1000
 
-  /* Application code starts at 0x811000 after IVT */
-  program (xr)   : ORIGIN = 0x811000,      LENGTH = 0x2F000
+  /* Application code starts at 0x811000 after IVT.
+   * LENGTH 0x2D000 ends at 0x83E000, the start of the IRT-owned rate-limit
+   * region (FPR1: 0x83E000-0x83FFFF). Keep in sync with FPR1ST_START in the IRT project. */
+  program (xr)   : ORIGIN = 0x811000,      LENGTH = 0x2D000
 #endif
 
 
@@ -91,7 +93,7 @@ MEMORY
 #ifdef __DUAL_PARTITION
   /* All configuration regions removed - handled by IRT */
 
-  /* Application starts at 0x80F000 (IRT uses 0x800000-0x80EFFF including overflow) */
+  /* Application starts at 0x80F000 (IRT uses 0x800000-0x80EFFF including overflow). Dual partition is not supported, see the README. */
   program (xr)   : ORIGIN = 0x80F000,      LENGTH = 0x21000
 #endif
 
@@ -321,13 +323,13 @@ MEMORY
 
 #ifndef __DUAL_PARTITION
 __CODE_BASE = 0x811000;
-__CODE_LENGTH = 0x2F000;
+__CODE_LENGTH = 0x2D000;
 #endif
 
 
 /*
  * Dual panel memory regions
- * Application starts at 0x80F000 (after IRT region + overflow: 0x800000-0x80EFFF)
+ * Application starts at 0x80F000 (after IRT region + overflow: 0x800000-0x80EFFF). Dual partition is not supported, see the README.
  */
 
 #ifdef __DUAL_PARTITION
@@ -352,8 +354,8 @@ SECTIONS
 
   /*
   ** NOTE: Reset Vector is handled by IRT at 0x800000
-  ** Demo Application has its own IVT at 0x80F004
-  ** Application code starts at 0x810000
+  ** Demo Application has its own IVT at 0x810000
+  ** Application code starts at 0x811000
   */
 
   /*
@@ -367,7 +369,7 @@ SECTIONS
   } >app_ivt
 
   /*
-  ** User Code starts here at 0x810000
+  ** User Code starts here at 0x811000
   */
 
 
@@ -889,6 +891,16 @@ SECTIONS
 
 } /* SECTIONS */
 
+/*
+** Build-Time Assertions
+** The application must not reach the IRT-owned rate-limit storage (FPR1).
+** 0x83E000 is the FPR1ST_START page address in the IRT project's config_bits.c;
+** keep the two in sync.
+*/
+#ifndef __DUAL_PARTITION
+ASSERT((ORIGIN(program) + LENGTH(program)) <= 0x83E000,
+       "ERROR: application code must end before the rate-limit storage (0x83E000)")
+#endif
 /*
 ** ================= End of Section Map ================
 */

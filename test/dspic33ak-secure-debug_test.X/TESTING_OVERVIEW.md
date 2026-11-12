@@ -2,51 +2,72 @@
 
 ## Introduction
 
-The dsPIC33AK Secure Debug implementation includes a comprehensive testing framework with **34 automated unit tests** organized into 4 test suites. This document provides an overview of the testing structure and how to use it.
+The dsPIC33AK Secure Debug implementation includes a testing framework with **59 automated unit tests** organized into 6 test suites. They run on the dsPIC33AK256MPS306 and use the real drivers (there are no mocks). This document provides an overview of the testing structure and how to use it.
 
 ## Quick Links
 
 - **[QUICK_START.md](QUICK_START.md)** - Start here to run tests in 5 minutes
 - **[TEST_FRAMEWORK_README.md](TEST_FRAMEWORK_README.md)** - Complete framework documentation
 - **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)** - Detailed project layout
-- **[../TEST_CASES.md](../TEST_CASES.md)** - Comprehensive test case specifications (63 total)
+- **[../TEST_CASES.md](../TEST_CASES.md)** - Test case specifications
+- **[../TEST_SUITE_SUMMARY.md](../TEST_SUITE_SUMMARY.md)** - Latest results and known gaps
 
 ## Testing Architecture
 
 ```
 ┌─────────────────────────────────────┐
-│      Test Main (test_main.c)        │
+│          Test Main (main.c)         │
 │  - Initializes framework            │
 │  - Runs all test suites             │
 │  - Generates summary report         │
 └─────────────────┬───────────────────┘
                   │
-        ┌─────────┼─────────┬─────────┬──────────┐
-        │         │         │         │          │
-        ▼         ▼         ▼         ▼          ▼
-    ┌────────┐ ┌────────┐ ┌────────┐ ┌──────────┐
-    │  RNG   │ │ HASH   │ │  RATE  │ │  TIMER   │
-    │ Tests  │ │ Tests  │ │ LIMIT  │ │  Tests   │
-    │  (5)   │ │  (7)   │ │ Tests  │ │   (12)   │
-    │        │ │        │ │  (10)  │ │          │
-    └────────┘ └────────┘ └────────┘ └──────────┘
-        │         │         │         │
-        └─────────┴─────────┴─────────┴──────────┐
-                                                 │
-                                 ┌───────────────┘
-                                 │
-                                 ▼
-                        ┌──────────────────┐
-                        │  Framework       │
-                        │  test_framework  │
-                        │  (assertions,    │
-                        │   statistics)    │
-                        └──────────────────┘
+   ┌──────┬───────┼───────┬───────┬────────┐
+   │      │       │       │       │        │
+   ▼      ▼       ▼       ▼       ▼        ▼
+┌─────┐┌─────┐┌───────┐┌───────┐┌───────┐┌─────────┐
+│ NVM ││ RNG ││ HASH  ││ TIMER ││ RATE  ││ RATE    │
+│Tests││Tests││ Tests ││ Tests ││ LIMIT ││ LIMIT   │
+│(11) ││ (5) ││  (7)  ││ (12)  ││ Tests ││ STORAGE │
+│     ││     ││       ││       ││ (10)  ││ Tests   │
+│     ││     ││       ││       ││       ││ (14)    │
+└──┬──┘└──┬──┘└───┬───┘└───┬───┘└───┬───┘└────┬────┘
+   └──────┴───────┴────────┴────────┴─────────┘
+                       │
+                       ▼
+              ┌──────────────────┐
+              │  Framework       │
+              │  test_framework  │
+              │  (assertions,    │
+              │   statistics)    │
+              └──────────────────┘
 ```
 
 ## Test Suites
 
-### 1. Random Number Generation (RNG) - 5 Tests
+### 1. NVM Operations (NVM) - 11 Tests
+**Location**: `tests/test_nvm.c`
+
+| Test ID | Name | Purpose |
+|---------|------|---------|
+| TC-NVM-001 | Page Erase Success | Verify a page erase succeeds |
+| TC-NVM-002 | Page Erase Hardware Error Detection | Verify erase error handling |
+| TC-NVM-003 | Page Erase Verification Failure | Verify erase verification handling |
+| TC-NVM-004 | Word Write Success | Write 128 bits and verify all four words |
+| TC-NVM-005 | Word Write Hardware Error Detection | Verify write error handling |
+| TC-NVM-006 | Word Write Verification Failure | Write four distinct values and verify them |
+| TC-NVM-007 | WREN Flag Check on Erase | Verify write-enable handling on erase |
+| TC-NVM-008 | WREN Flag Check on Write | Verify write-enable handling on write |
+| TC-NVM-009 | Multiple Sequential Operations | Verify all eight words of two writes |
+| TC-NVM-010 | Error Code Validation | Verify error code values are stable |
+| TC-NVM-011 | Page Erase Clears Whole Page | Verify all 1024 words of a page are erased |
+
+**Key Assertions**: 44 assertions
+**Hardware Required**: Yes (erases and writes a test page at `0x838000`)
+
+---
+
+### 2. Random Number Generation (RNG) - 5 Tests
 **Location**: `tests/test_rng.c`
 
 | Test ID | Name | Purpose |
@@ -57,12 +78,13 @@ The dsPIC33AK Secure Debug implementation includes a comprehensive testing frame
 | TC-RNG-004 | Random Number Transmission | Verify complete challenge format |
 | TC-RNG-005 | Randomness Quality Test | Verify random data variation |
 
-**Key Assertions**: 10+ assertions
+**Key Assertions**: 9 assertions
 **Hardware Required**: Yes
+
 
 ---
 
-### 2. SHA-384 Hash Generation (HASH) - 7 Tests
+### 3. SHA-384 Hash Generation (HASH) - 7 Tests
 **Location**: `tests/test_hash.c`
 
 | Test ID | Name | Purpose |
@@ -75,29 +97,9 @@ The dsPIC33AK Secure Debug implementation includes a comprehensive testing frame
 | TC-HASH-006 | Zero Length Input | Test edge case |
 | TC-HASH-007 | Context Cleanup | Verify sensitive data clearing |
 
-**Key Assertions**: 15+ assertions
+**Key Assertions**: 7 assertions
 **Hardware Required**: Yes
 
----
-
-### 3. Rate Limiting (RATE LIMIT) - 10 Tests
-**Location**: `tests/test_rate_limiting.c`
-
-| Test ID | Name | Purpose |
-|---------|------|---------|
-| TC-RL-001 | Initial State Check | Verify initial unlocked state |
-| TC-RL-002 | Record Single Failure | Verify failure recording |
-| TC-RL-003 | Max Attempts Lockout | Verify lockout after 3 failures |
-| TC-RL-004 | Authentication During Lockout | Verify blocking during lockout |
-| TC-RL-005 | Successful Authentication Reset | Verify counter reset on success |
-| TC-RL-006 | Get Seconds Until Unlock | Verify timeout calculation |
-| TC-RL-007 | Null Pointer Validation | Test error handling |
-| TC-RL-008 | Timeout Elapsed Persistence | Verify timeout persistence |
-| TC-RL-009 | Multiple Failure Increment | Verify multiple failures |
-| TC-RL-010 | Already Locked Error | Test locked state handling |
-
-**Key Assertions**: 20+ assertions
-**Hardware Required**: No
 
 ---
 
@@ -119,8 +121,56 @@ The dsPIC33AK Secure Debug implementation includes a comprehensive testing frame
 | TC-TM-011 | Delay Timer | Verify delay timer |
 | TC-TM-012 | Invalid Timer Type | Test error handling |
 
-**Key Assertions**: 30+ assertions
-**Hardware Required**: Mixed
+**Key Assertions**: 25 assertions
+**Hardware Required**: No (no test is marked requires_hardware)
+
+
+---
+
+### 5. Rate Limiting (RATE LIMIT) - 10 Tests
+**Location**: `tests/test_rate_limiting.c`
+
+| Test ID | Name | Purpose |
+|---------|------|---------|
+| TC-RL-001 | Initial State Check | Verify initial unlocked state |
+| TC-RL-002 | Record Single Failure | Verify failure recording |
+| TC-RL-003 | Max Attempts Lockout | Verify lockout after 3 failures |
+| TC-RL-004 | Authentication During Lockout | Verify blocking during lockout |
+| TC-RL-005 | Successful Authentication Reset | Verify counter reset on success |
+| TC-RL-006 | Get Seconds Until Unlock | Verify timeout calculation |
+| TC-RL-007 | Null Pointer Validation | Test error handling |
+| TC-RL-008 | Multiple Failure Increment | Verify multiple failures |
+| TC-RL-009 | Already Locked Error | Test locked state handling |
+| TC-RL-010 | State Persistence | Verify counters persist |
+
+**Key Assertions**: 18 assertions
+**Hardware Required**: No (no test is marked requires_hardware)
+
+
+---
+
+### 6. Rate Limiting Flash Storage (STORAGE) - 14 Tests
+**Location**: `tests/test_rate_limiting_storage.c`
+
+| Test ID | Name | Purpose |
+|---------|------|---------|
+| TC-RLS-001 | First Boot Detection | Erased slots give an unlocked, zero-attempt state |
+| TC-RLS-002 | Magic Word Validation | Verify the magic word |
+| TC-RLS-003 | Structure Version Check | Verify the structure version |
+| TC-RLS-004 | Save and Load Round-Trip | Verify data survives save and load |
+| TC-RLS-005 | Lockout State Persistence | Verify a lockout is restored |
+| TC-RLS-006 | Ping-Pong Slot Alternation | Read both slots; saves alternate A/B |
+| TC-RLS-007 | Sequence Number Increment | Sequence rises by one per save |
+| TC-RLS-008 | Fail-Closed on Corruption | Both slots corrupt gives a locked state |
+| TC-RLS-009 | Flash Address Validation | Slots at 0x83E000 / 0x83F000, one 4 KB page apart |
+| TC-RLS-010 | Structure Size Validation | Record is 32 bytes and fits a page |
+| TC-RLS-011 | Multiple Lock/Unlock Cycles | Repeated lock/unlock stays consistent |
+| TC-RLS-012 | NVM Error Handling | A normal save succeeds and leaves a valid slot |
+| TC-RLS-013 | Slot Pages Are Independent | Erasing one slot leaves the other intact |
+| TC-RLS-014 | Single Corrupt Slot Falls Back | Older valid slot is used, not fail-closed |
+
+**Key Assertions**: 132 assertions
+**Hardware Required**: Yes (erases and rewrites the two slot pages; restores a clean state after every test)
 
 ---
 
@@ -128,9 +178,9 @@ The dsPIC33AK Secure Debug implementation includes a comprehensive testing frame
 
 ### Summary
 ```
-Total Automated Tests:     34
-Total Assertions:          87+
-Average per Test:          2.5
+Total Automated Tests:     59
+Total Assertions:          235
+Average per Test:          4.0
 Framework Size:            ~2 KB
 Test Code Size:            ~8 KB
 Total Memory:              <20 KB
@@ -140,11 +190,11 @@ Execution Time:            <500ms
 ### By Category
 | Category | Count | Coverage |
 |----------|-------|----------|
-| Unit Tests | 34 | ✓ Complete |
+| Unit Tests | 59 | ✓ Complete |
 | Integration Tests | 0 | - (Extensible) |
 | Security Tests | 0 | - (Extensible) |
-| Hardware Tests | - | Mixed |
-| **Total** | **34** | - |
+| Hardware Tests | 28 of 59 | Marked requires_hardware |
+| **Total** | **59** | - |
 
 ## Running Tests
 
@@ -165,13 +215,10 @@ Execution Time:            <500ms
 5. View output in terminal
 ```
 
-### Method 3: Python/Linux
-```bash
-cd dspic33ak-secure-debug_test.X
-make clean
-make build
-./run_tests  # if using build system
-```
+### Note
+The suite runs on the device; there is no PC build. Set `run_hardware_tests = false` in `main.c` to
+skip the tests marked `requires_hardware` (28 of the 59). The NVM and storage suites erase and
+rewrite flash, so run them on a board you are happy to reprogram.
 
 ## Test Output Example
 
@@ -240,12 +287,12 @@ Verbose Output:     YES
 ================================================================================
                           TEST SUMMARY
 ================================================================================
-Total Tests:      34
-Passed:           34
+Total Tests:      59
+Passed:           59
 Failed:           0
 Skipped:          0
 Blocked:          0
-Total Assertions: 87
+Total Assertions: 235
 
 ALL TESTS PASSED!
 ================================================================================
@@ -293,11 +340,14 @@ dspic33ak-secure-debug_test.X/
 │   ├── test_framework.h       # Framework headers
 │   └── test_framework.c       # Framework implementation
 ├── tests/
-│   ├── test_rng.c             # RNG tests
-│   ├── test_hash.c            # Hash tests
-│   ├── test_rate_limiting.c   # Rate limiting tests
-│   └── test_timer_manager.c   # Timer tests
-├── test_main.c                # Test runner
+│   ├── test_nvm.c                    # NVM tests
+│   ├── test_rng.c                    # RNG tests
+│   ├── test_hash.c                   # Hash tests
+│   ├── test_timer_manager.c          # Timer tests
+│   ├── test_rate_limiting.c          # Rate limiting tests
+│   └── test_rate_limiting_storage.c  # Rate-limit flash storage tests
+├── main.c                     # Test runner
+├── p33AK256MPS306.gld         # Linker script (code ends below the rate-limit storage)
 ├── QUICK_START.md             # Quick start guide
 ├── TEST_FRAMEWORK_README.md   # Framework docs
 ├── PROJECT_STRUCTURE.md       # Project layout
@@ -317,23 +367,13 @@ dspic33ak-secure-debug_test.X/
 - Use test case template from QUICK_START.md
 
 ### 4. Check Test Coverage
-- See [../TEST_CASES.md](../TEST_CASES.md) for all 63 test specifications
+- See [../TEST_CASES.md](../TEST_CASES.md) for all test specifications
 
 ## Integration with CI/CD
 
-The test framework is CI/CD ready:
-
-```bash
-# Build tests
-make test
-
-# Or in MPLAB X
-mplab_x --project dspic33ak-secure-debug_test.X --build
-
-# Exit codes:
-# 0 = All tests passed
-# 1 = Tests failed
-```
+The project is built in MPLAB X and run on the device. Results are read from the UART output; the
+framework does not return an exit code. A CI job would need to build the project, program a board,
+capture the UART log and check for `ALL TESTS PASSED!` (and `Failed: 0`) in it.
 
 ## Performance Metrics
 
@@ -351,7 +391,7 @@ mplab_x --project dspic33ak-secure-debug_test.X --build
 1. Create `tests/test_newmodule.c`
 2. Define test functions
 3. Create test case array
-4. Add to `test_main.c`
+4. Declare it in `main.c` and add a `run_filtered_suite(...)` call
 
 ### Add New Assertion Type
 1. Edit `framework/test_framework.h`
@@ -376,7 +416,7 @@ const TEST_SUITE suite = {
 |-------|----------|
 | No output | Check UART (115200 baud) |
 | Compilation error | Verify include paths |
-| Test failures | Check mock implementations |
+| Test failures | Check the failing assertion's file and line in the output |
 | Hanging | Add timeouts, verify infinite loops |
 
 ## Key Documents
@@ -406,11 +446,11 @@ const TEST_SUITE suite = {
 ## Summary
 
 You have a complete, production-ready testing framework with:
-- ✅ 34 automated unit tests
+- ✅ 59 automated unit tests
 - ✅ Lightweight framework (~2 KB)
 - ✅ Comprehensive documentation
 - ✅ Easy extensibility
-- ✅ CI/CD integration ready
+
 - ✅ Color-coded output
 - ✅ Setup/teardown support
 

@@ -226,9 +226,12 @@ static TEST_RESULT test_nvm_004_word_write_success(void) {
     status = NVM_WordWrite(TEST_NVM_WORD_ADDRESS, data1, data2, data3, data4);
     ASSERT_EQ(status, STATUS_SUCCESS);
 
-    // Verify written data (at least the first word)
-    uint32_t readback = *(volatile uint32_t*)TEST_NVM_WORD_ADDRESS;
-    ASSERT_EQ(readback, data1);
+    // Verify all four words of the 128-bit write
+    volatile uint32_t *written = (volatile uint32_t *)TEST_NVM_WORD_ADDRESS;
+    ASSERT_EQ(written[0], data1);
+    ASSERT_EQ(written[1], data2);
+    ASSERT_EQ(written[2], data3);
+    ASSERT_EQ(written[3], data4);
 #else
     TEST_SKIP("Requires hardware with valid NVM test addresses");
 #endif
@@ -297,6 +300,7 @@ static TEST_RESULT test_nvm_006_word_write_verify_fail(void) {
 
     uint32_t test_addr = TEST_NVM_WORD_ADDRESS + 0x300U;
     uint32_t expected_data = 0xABCDEF01U;
+    const uint32_t expected_words[4] = {0xABCDEF01U, 0x13579BDFU, 0x2468ACE0U, 0xFEDCBA98U};
 
     // Erase first
     Status_E erase_status = NVM_PageErase(test_addr);
@@ -306,8 +310,8 @@ static TEST_RESULT test_nvm_006_word_write_verify_fail(void) {
 
     // Write data
     Status_E write_status = NVM_WordWrite(test_addr,
-                                          expected_data, 0xFFFFFFFFU,
-                                          0xFFFFFFFFU, 0xFFFFFFFFU);
+                                          expected_words[0], expected_words[1],
+                                          expected_words[2], expected_words[3]);
 
     if (write_status != STATUS_SUCCESS) {
         // If write failed, verification caught something - that's what we're testing!
@@ -318,9 +322,12 @@ static TEST_RESULT test_nvm_006_word_write_verify_fail(void) {
             TEST_SKIP("Write failed for different reason");
         }
     } else {
-        // Write succeeded, verify it actually wrote correct data
-        uint32_t readback = *(volatile uint32_t*)test_addr;
-        ASSERT_EQ(readback, expected_data);
+        // Write succeeded, verify it actually wrote the correct data in all four words
+        volatile uint32_t *readback = (volatile uint32_t *)test_addr;
+        ASSERT_EQ(readback[0], expected_data);
+        ASSERT_EQ(readback[1], expected_words[1]);
+        ASSERT_EQ(readback[2], expected_words[2]);
+        ASSERT_EQ(readback[3], expected_words[3]);
 
         // This proves verification logic is checking readback values
     }
@@ -470,11 +477,17 @@ static TEST_RESULT test_nvm_009_sequential_operations(void) {
                           0x77777777U, 0x88888888U);
     ASSERT_EQ(status, STATUS_SUCCESS);
 
-    // Verify both blocks
-    uint32_t readback1 = *(volatile uint32_t*)TEST_NVM_WORD_ADDRESS;
-    uint32_t readback2 = *(volatile uint32_t*)(TEST_NVM_WORD_ADDRESS + 16);
-    ASSERT_EQ(readback1, 0x11111111U);
-    ASSERT_EQ(readback2, 0x55555555U);
+    // Verify every word of both blocks
+    volatile uint32_t *block1 = (volatile uint32_t *)TEST_NVM_WORD_ADDRESS;
+    volatile uint32_t *block2 = (volatile uint32_t *)(TEST_NVM_WORD_ADDRESS + 16);
+    ASSERT_EQ(block1[0], 0x11111111U);
+    ASSERT_EQ(block1[1], 0x22222222U);
+    ASSERT_EQ(block1[2], 0x33333333U);
+    ASSERT_EQ(block1[3], 0x44444444U);
+    ASSERT_EQ(block2[0], 0x55555555U);
+    ASSERT_EQ(block2[1], 0x66666666U);
+    ASSERT_EQ(block2[2], 0x77777777U);
+    ASSERT_EQ(block2[3], 0x88888888U);
 #else
     TEST_SKIP("Requires hardware with valid NVM test addresses");
 #endif
@@ -492,7 +505,11 @@ static TEST_RESULT test_nvm_010_error_codes(void) {
     // Verify error code values
     ASSERT_EQ(STATUS_ERROR_NVM_ERASE_FAILED, 0x12);
     ASSERT_EQ(STATUS_ERROR_NVM_WRITE_FAILED, 0x13);
-    ASSERT_EQ(STATUS_ERROR_NVM_VERIFY_FAILED, 0x17);
+    ASSERT_EQ(STATUS_ERROR_NVM_VERIFY_FAILED, 0x24);
+
+    // Existing codes must keep their original values (VERIFY_FAILED was appended, not inserted)
+    ASSERT_EQ(STATUS_ERROR_NULL_POINTER, 0x17);
+    ASSERT_EQ(STATUS_ERROR_WATCHDOG_TIMEOUT, 0x23);
 
     // Verify error messages exist
     const char* msg = Status_GetErrorMessage(STATUS_ERROR_NVM_VERIFY_FAILED);
@@ -500,6 +517,50 @@ static TEST_RESULT test_nvm_010_error_codes(void) {
 
     const char* name = Status_GetErrorName(STATUS_ERROR_NVM_VERIFY_FAILED);
     ASSERT_NOT_NULL(name);
+
+    TEST_END();
+}
+
+/**
+ * TC-NVM-011: Page Erase Clears The Whole Page
+ * Programs words at the start, middle and end of the 4KB test page, erases the
+ * page, then reads back every word. All 1024 words must be 0xFFFFFFFF, which is
+ * what the full-page verification in NVM_PageErase relies on.
+ */
+static TEST_RESULT test_nvm_011_erase_clears_whole_page(void) {
+    TEST_BEGIN("TC-NVM-011", "Page Erase Clears Whole Page");
+
+#if defined(__XC16__) && (SKIP_HARDWARE_NVM_TESTS == 0)
+    // Start from a known erased page
+    ASSERT_EQ(NVM_PageErase(TEST_NVM_PAGE_ADDRESS), STATUS_SUCCESS);
+
+    // Program one 128-bit word at the first, middle and last position of the page
+    const uint32_t offsets[3] = {0x000U, 0x800U, NVM_PAGE_SIZE_BYTES - 16U};
+    for (uint32_t k = 0; k < 3U; k++) {
+        ASSERT_EQ(NVM_WordWrite(TEST_NVM_PAGE_ADDRESS + offsets[k],
+                                0xA5A5A5A5U, 0x5A5A5A5AU, 0x0F0F0F0FU, 0xF0F0F0F0U),
+                  STATUS_SUCCESS);
+    }
+
+    // The programmed words must now differ from the erased state
+    volatile uint32_t *page = (volatile uint32_t *)TEST_NVM_PAGE_ADDRESS;
+    ASSERT_NE(page[0], 0xFFFFFFFFU);
+    ASSERT_NE(page[0x800U / 4U], 0xFFFFFFFFU);
+    ASSERT_NE(page[(NVM_PAGE_SIZE_BYTES - 16U) / 4U], 0xFFFFFFFFU);
+
+    // Erase, then every word of the page must read as erased
+    ASSERT_EQ(NVM_PageErase(TEST_NVM_PAGE_ADDRESS), STATUS_SUCCESS);
+
+    uint32_t notErased = 0U;
+    for (uint32_t i = 0; i < NVM_PAGE_SIZE_WORDS; i++) {
+        if (page[i] != 0xFFFFFFFFU) {
+            notErased++;
+        }
+    }
+    ASSERT_EQ(notErased, 0U);
+#else
+    TEST_SKIP("Requires hardware with valid NVM test addresses");
+#endif
 
     TEST_END();
 }
@@ -516,6 +577,7 @@ static const TEST_CASE nvm_test_cases[] = {
     {"TC-NVM-008", "WREN Flag Check on Write", test_nvm_008_write_wren_cleared, "NVM Error Handling", true},
     {"TC-NVM-009", "Multiple Sequential Operations", test_nvm_009_sequential_operations, "NVM Operations", true},
     {"TC-NVM-010", "Error Code Validation", test_nvm_010_error_codes, "NVM Operations", false},
+    {"TC-NVM-011", "Page Erase Clears Whole Page", test_nvm_011_erase_clears_whole_page, "NVM Operations", true},
 };
 
 // Test suite definition

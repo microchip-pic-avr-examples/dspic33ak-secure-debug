@@ -31,9 +31,6 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #include <xc.h>
 #include <stdbool.h>
 
-/* Application entry point address - must be outside IRT protected region */
-#define APPLICATION_ENTRY_POINT_ADDRESS 0x811400U
-
 /* Delay loop iteration count for LED toggle timing */
 #define DELAY_ITERATIONS 6553500U
 
@@ -50,11 +47,10 @@ static void Print_IRT_Status(void);
 static void Print_IRT_Status(void)
 {
     const char* msg;
-    uint16_t irtctrl = IRTCTRL;
 
-    /* Extract PLCK (bit 4) and DONE (bit 2) status bits */
-    uint8_t plck = (uint8_t)((irtctrl >> 4) & 0x1U);
-    uint8_t done = (uint8_t)((irtctrl >> 2) & 0x1U);
+    /* Read PLCK and DONE status bits */
+    uint8_t plck = (uint8_t)IRTCTRLbits.PLCK;
+    uint8_t done = (uint8_t)IRTCTRLbits.DONE;
 
     /* Output status via UART */
     msg = "[APP] PLCK=";
@@ -81,10 +77,12 @@ static void Print_IRT_Status(void)
  * @brief Main application logic - LED toggle with UART output.
  * @details Initializes application peripherals and enters infinite loop with LED toggle.
  *
- * @note Clock transition: IRT switched to FRC (8MHz) before DONE bit.
- *       SYSTEM_Initialize() reconfigures to 200MHz PLL safely.
+ * @note Clock transition: the IRT does not change the system clock before DONE. SYSTEM_Initialize()
+ *       calls CLOCK_Initialize(), which switches to FRC first if a PLL is in use and then
+ *       reconfigures the 200MHz PLL, so the PLL is never changed while the CPU runs from it.
  * @note IRT partition already locked - cannot access IRT code/data.
- * @note IVTBASE already relocated to application region by IRT.
+ * @note IVTBASE already relocated to application region by IRT (the application's __reset
+ *       writes the same value again when it starts).
  */
 static void Demo_Application(void)
 {
@@ -114,23 +112,26 @@ static void Demo_Application(void)
 }
 
 /**
- * @brief Application entry point - jumped to by IRT after authentication and partition lock.
- * @details Entry point for demo application, called via function pointer from IRT main().
+ * @brief Application main - called by the application's C runtime after the IRT hands over.
+ * @details The IRT calls through the first word of the application's interrupt table, which
+ *          holds the address of the application's __reset. The C runtime (stack setup,
+ *          .data copy, .bss clear, constructors) runs first and then calls main().
  *
  *          Entry conditions set by IRT:
  *          1. Secure debug authentication completed (or skipped if IACT not set)
- *          2. All IRT peripherals stopped (TMR1, UART1 deinitialized)
- *          3. Clock switched to FRC (8MHz)
- *          4. IVT relocated to application region
- *          5. DONE bit set - IRT partition permanently locked (PLCK=1)
- *          6. IRT region inaccessible
+ *          2. All IRT peripherals stopped (SPI1, TMR1, UART1 deinitialized)
+ *          3. IVT relocated to application region
+ *          4. DONE bit set - IRT partition locked until the next reset (PLCK=1)
+ *          5. IRT region inaccessible
+ *
+ *          The system clock is left as the IRT configured it; the application's
+ *          SYSTEM_Initialize() reconfigures it (see Demo_Application()).
  *
  * @return int Never returns - infinite loop in Demo_Application().
  *
- * @note Fixed at APPLICATION_ENTRY_POINT_ADDRESS (0x811400).
  * @note Cannot access IRT code/data - triggers address error trap.
  */
-int __attribute__((space(prog), address(APPLICATION_ENTRY_POINT_ADDRESS), noreturn)) main(void)
+int __attribute__((noreturn)) main(void)
 {
     Demo_Application();
 
