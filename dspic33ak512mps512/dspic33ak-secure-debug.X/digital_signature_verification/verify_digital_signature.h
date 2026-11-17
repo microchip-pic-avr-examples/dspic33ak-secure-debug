@@ -30,7 +30,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #define VERIFY_DIGITALSIGNATURE_H
 
 // Section: Included Files
-/* cppcheck-suppress misra-c2012-21.6 */
+/* cppcheck-suppress premium-misra-c-2025-21.6 */
 /* coverity[misra_c_2012_rule_21_6_violation] */
 /* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
 #include <stdio.h>  /* Deviation: Debug/development logging only */
@@ -79,7 +79,7 @@ Status_E IRT_GenerateHash(uint8_t *inputData, uint8_t *hashedData, uint32_t inpu
  *          from keystore, converts data format, and performs ECDSA P-384 verification
  *          using cryptographic hardware.
  *
- * @param[in] hashToVerify Pointer to SHA-384 hash for signature verification (uint8_t[]).
+ * @param[in] hashToVerify Pointer to SHA-384 hash for signature verification (uint8_t*).
  *                         Must not be NULL. Must point to valid 48-byte SHA-384 hash.
  *
  * @return Status_E result code:
@@ -91,7 +91,7 @@ Status_E IRT_GenerateHash(uint8_t *inputData, uint8_t *hashedData, uint32_t inpu
  *
  * @note Signature size: 96 bytes (P-384 ECDSA). The SPI read has no timeout; the caller is blocked until the debugger has sent all 24 words.
  */
-Status_E IRT_ReadSignatureDataAndVerify(uint8_t hashToVerify[]);
+Status_E IRT_ReadSignatureDataAndVerify(uint8_t *hashToVerify);
 
 /**
  * @brief Reads ECDSA P-384 public key from secure keystore memory.

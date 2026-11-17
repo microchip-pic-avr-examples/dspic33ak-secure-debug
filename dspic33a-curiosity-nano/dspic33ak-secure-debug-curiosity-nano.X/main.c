@@ -29,7 +29,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #warning "TO ENABLE THE SECURE DEBUG FEATURE, UNCOMMENT THE FOLLOWING LINE IN config_bits.c: #pragma config FWPUCB_WPUCB = 0x5B9B12E4. ONCE THE DEVICE IS PROGRAMMED AND RUN WITH THIS CONFIGURATION ENABLED, DIRECT PROGRAMMING ACCESS TO THE BOARD WILL BE PERMANENTLY DISABLED AND CANNOT BE REVERSED.REFER TO THE README.MD INCLUDED WITH THIS PROJECT FOR IMPORTANT DETAILS BEFORE PROCEEDING."
 
 #include "common/utils/common.h"
-/* cppcheck-suppress misra-c2012-21.6 */
+/* cppcheck-suppress premium-misra-c-2025-21.6 */
 /* coverity[misra_c_2012_rule_21_6_violation] */
 /* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
 #include <stdio.h>

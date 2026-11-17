@@ -271,7 +271,7 @@ typedef enum {
         {                                        \
             return (status);                     \
         }                                        \
-    } while (0)
+    } while (false)
 
 /**
  * @brief Execute cleanup and return if status indicates error.
@@ -287,7 +287,7 @@ typedef enum {
             (cleanup);                                \
             return (status);                          \
         }                                             \
-    } while (0)
+    } while (false)
 
 /**
  * @brief Validate pointer and return error if NULL.
@@ -300,7 +300,7 @@ typedef enum {
         if ((ptr) == NULL) { \
             return STATUS_ERROR_NULL_POINTER; \
         } \
-    } while(0)
+    } while(false)
 
 /**
  * @brief Validate parameter is within range.
@@ -315,7 +315,7 @@ typedef enum {
         if ((value) < (min) || (value) > (max)) { \
             return STATUS_ERROR_PARAM_OUT_OF_RANGE; \
         } \
-    } while(0)
+    } while(false)
 
 // Section: Error Message Mapping (for debugging/logging)
 

@@ -29,7 +29,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 #include "rate_limiting_storage.h"
 #include "common/utils/nvm/nvm.h"
 #include <string.h>
-/* cppcheck-suppress misra-c2012-21.6 */
+/* cppcheck-suppress premium-misra-c-2025-21.6 */
 /* coverity[misra_c_2012_rule_21_6_violation] */
 /* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
 #include <stdio.h>  /* Deviation: Debug/development logging only */
@@ -152,6 +152,16 @@ static bool ValidateSlot(const RATE_LIMIT_FLASH_STORAGE *slot)
  */
 static void ReadSlotFromFlash(uint32_t flashAddress, RATE_LIMIT_FLASH_STORAGE *slot)
 {
+    /* cppcheck-suppress premium-misra-c-2025-11.4
+     *
+     * (Rule 11.4) A conversion shall not be performed between a pointer to
+     * object and an arithmetic type.
+     *
+     * Reasoning: The rate limit slots live at fixed flash addresses
+     * (RATE_LIMIT_FLASH_ADDRESS / RATE_LIMIT_FLASH_ADDRESS_SLOT_B) passed in as
+     * uint32_t values. The slot must be read word by word from that memory-mapped
+     * flash address, so the address has to be converted to a pointer.
+     */
     const uint32_t *flashPtr = (const uint32_t *)flashAddress;
 
     /* Read structure word by word from flash - all fields are uint32_t */
@@ -234,9 +244,12 @@ Status_E RateLimit_LoadStateFromFlash(AUTHENTICATION_STATE *state)
     }
 
     /* Load state from selected slot */
-    state->failedAttempts = selectedSlot->failedAttempts;
+    /* Flash stores these fields as uint32_t; narrow them to the uint8_t state fields.
+     * Out-of-range values fail closed instead of silently wrapping. */
+    state->failedAttempts = (selectedSlot->failedAttempts > MAX_AUTH_ATTEMPTS) ?
+                            (uint8_t)MAX_AUTH_ATTEMPTS : (uint8_t)selectedSlot->failedAttempts;
     state->lastAttemptTime = selectedSlot->lastAttemptTime;
-    state->locked = selectedSlot->locked;
+    state->locked = (selectedSlot->locked != 0U) ? LOCKED_STATE : UNLOCKED_STATE;
 
     LOG_RATE_INFO("Loaded: " FMT_ATTEMPTS, state->failedAttempts, state->locked);
 

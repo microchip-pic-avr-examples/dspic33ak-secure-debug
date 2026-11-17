@@ -75,7 +75,7 @@ Status_E IRT_GenerateHash(uint8_t *inputData, uint8_t *hashedData, uint32_t inpu
  *          from keystore, converts data format, and performs ECDSA P-384 verification
  *          using cryptographic hardware.
  *
- * @param[in] hashToVerify Pointer to SHA-384 hash for signature verification (uint8_t[]).
+ * @param[in] hashToVerify Pointer to SHA-384 hash for signature verification (uint8_t*).
  *                         Must not be NULL. Must point to valid 48-byte SHA-384 hash.
  *
  * @return Status_E result code:
@@ -88,7 +88,7 @@ Status_E IRT_GenerateHash(uint8_t *inputData, uint8_t *hashedData, uint32_t inpu
  *
  * @note Signature size: 96 bytes (P-384 ECDSA). SPI timeout: 1,000,000 iterations.
  */
-Status_E IRT_ReadSignatureDataAndVerify(uint8_t hashToVerify[]);
+Status_E IRT_ReadSignatureDataAndVerify(uint8_t *hashToVerify);
 
 /**
  * @brief Reads ECDSA P-384 public key from secure keystore memory.

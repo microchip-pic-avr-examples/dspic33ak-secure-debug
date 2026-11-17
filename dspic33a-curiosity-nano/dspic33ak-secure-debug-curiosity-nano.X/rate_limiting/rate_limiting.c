@@ -29,7 +29,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 // Section: Included Files
 #include "rate_limiting.h"
 #include "../timer_manager/timer_manager.h"
-/* cppcheck-suppress misra-c2012-21.6 */
+/* cppcheck-suppress premium-misra-c-2025-21.6 */
 /* coverity[misra_c_2012_rule_21_6_violation] */
 /* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
 #include <stdio.h>  /* Deviation: Debug/development logging only */

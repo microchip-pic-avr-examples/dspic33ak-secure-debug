@@ -145,6 +145,16 @@ static bool ValidateSlot(const RATE_LIMIT_FLASH_STORAGE *slot)
  */
 static void ReadSlotFromFlash(uint32_t flashAddress, RATE_LIMIT_FLASH_STORAGE *slot)
 {
+    /* cppcheck-suppress premium-misra-c-2025-11.4
+     *
+     * (Rule 11.4) A conversion shall not be performed between a pointer to
+     * object and an arithmetic type.
+     *
+     * Reasoning: The rate limit slots live at fixed flash addresses
+     * (RATE_LIMIT_FLASH_ADDRESS / RATE_LIMIT_FLASH_ADDRESS_SLOT_B) passed in as
+     * uint32_t values. The slot must be read word by word from that memory-mapped
+     * flash address, so the address has to be converted to a pointer.
+     */
     const uint32_t *flashPtr = (const uint32_t *)flashAddress;
 
     /* Read structure word by word from flash */

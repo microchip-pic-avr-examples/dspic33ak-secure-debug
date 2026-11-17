@@ -188,6 +188,15 @@ Status_E IRT_SendRandomNumber(uint8_t randomChallenge[])
 uint32_t IRT_ReadDeviceID(void)
 {
     uint8_t deviceIDBuffer[__DEVID_LENGTH] = {0U};
+    /* cppcheck-suppress premium-misra-c-2025-11.4
+     *
+     * (Rule 11.4) A conversion shall not be performed between a pointer to
+     * object and an arithmetic type.
+     *
+     * Reasoning: __DEVID_BASE is a compiler-defined constant holding the fixed
+     * address of the device ID. There is no symbol or label to reference, so
+     * the address must be converted to a pointer to read the device ID.
+     */
     const uint8_t* deviceIDAddress = (const uint8_t*)__DEVID_BASE;
     KEYSTORE_MEMORY_READ(deviceIDBuffer, &deviceIDAddress[0], __DEVID_LENGTH);
     return ((uint32_t)deviceIDBuffer[3] << 24) |
