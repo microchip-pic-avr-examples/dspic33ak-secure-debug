@@ -62,7 +62,7 @@ Status_E NVM_PageErase(uint32_t address) {
         return STATUS_ERROR_NVM_ERASE_FAILED;
     }
 
-    if (NVMCONbits.WREN == 0) {
+    if (NVMCONbits.WREN == 0U) {
         nvmReturnStatus=STATUS_ERROR_NVM_ERASE_FAILED;
     }
 
@@ -70,6 +70,16 @@ Status_E NVM_PageErase(uint32_t address) {
     // The hardware erases the whole page containing 'address', so verify from the page base.
     if (nvmReturnStatus == STATUS_SUCCESS) {
         uint32_t pageBase = address & ~(NVM_PAGE_SIZE_BYTES - 1U);
+        /* cppcheck-suppress premium-misra-c-2025-11.4
+         *
+         * (Rule 11.4) A conversion shall not be performed between a pointer to
+         * object and an arithmetic type.
+         *
+         * Reasoning: The page base is a physical flash address supplied by the
+         * caller as a uint32_t. The readback verification must access the flash
+         * memory-mapped at that address; there is no symbol to reference.
+         * The address is page aligned and fits the 32-bit pointer width.
+         */
         const volatile uint32_t *pageWords = (const volatile uint32_t *)pageBase;
 
         for (uint32_t i = 0U; i < NVM_PAGE_SIZE_WORDS; i++) {
@@ -121,18 +131,34 @@ Status_E NVM_WordWrite(uint32_t address, uint32_t data1, uint32_t data2, uint32_
         return STATUS_ERROR_NVM_WRITE_FAILED;
     }
 
-    if (NVMCONbits.WREN == 0) {
+    if (NVMCONbits.WREN == 0U) {
         nvmReturnStatus= STATUS_ERROR_NVM_WRITE_FAILED;
     }
 
     // Readback verification - all four 32-bit words of the 128-bit write must match
     if (nvmReturnStatus == STATUS_SUCCESS) {
+        /* cppcheck-suppress premium-misra-c-2025-11.4
+         *
+         * (Rule 11.4) A conversion shall not be performed between a pointer to
+         * object and an arithmetic type.
+         *
+         * Reasoning: The destination is a physical flash address supplied by the
+         * caller as a uint32_t. The readback verification must access the flash
+         * memory-mapped at that address; there is no symbol to reference.
+         * The address fits the 32-bit pointer width and is 128-bit write aligned.
+         */
         const volatile uint32_t *writtenWords = (const volatile uint32_t *)address;
 
-        if ((writtenWords[0] != data1) ||
-            (writtenWords[1] != data2) ||
-            (writtenWords[2] != data3) ||
-            (writtenWords[3] != data4)) {
+        // Read the volatile words first so the logical || operands have no side effects (MISRA 13.5)
+        const uint32_t readWord0 = writtenWords[0];
+        const uint32_t readWord1 = writtenWords[1];
+        const uint32_t readWord2 = writtenWords[2];
+        const uint32_t readWord3 = writtenWords[3];
+
+        if ((readWord0 != data1) ||
+            (readWord1 != data2) ||
+            (readWord2 != data3) ||
+            (readWord3 != data4)) {
             nvmReturnStatus = STATUS_ERROR_NVM_VERIFY_FAILED;
         }
     }

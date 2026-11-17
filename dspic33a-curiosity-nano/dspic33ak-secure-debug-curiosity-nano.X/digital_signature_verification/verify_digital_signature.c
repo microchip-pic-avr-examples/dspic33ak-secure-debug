@@ -74,12 +74,12 @@ Status_E IRT_ReadSignatureDataAndVerify(uint8_t *hashToVerify) {
     VALIDATE_POINTER(hashToVerify);
 
     /* PRQA S 3684 ++ */ /* MISRA Rule 18.8 deviation - array size is a constant macro */
-    /* cppcheck-suppress misra-c2012-18.8 */
+    /* cppcheck-suppress premium-misra-c-2025-18.8 */
     uint32_t signatureDataIn24Bytes[P384_CURVE_SIGNATURE_SIZE_IN_4_BYTES] = {0};
-    /* cppcheck-suppress misra-c2012-18.8 */
+    /* cppcheck-suppress premium-misra-c-2025-18.8 */
     uint8_t publicKey[P384_CURVE_PUBLIC_KEY_SIZE_IN_BYTES];
     int8_t hashStatus = 0;
-    /* cppcheck-suppress misra-c2012-18.8 */
+    /* cppcheck-suppress premium-misra-c-2025-18.8 */
     uint8_t signatureDataInBytes[P384_CURVE_SIGNATURE_SIZE_IN_BYTES];
     /* PRQA S 3684 -- */
 

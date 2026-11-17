@@ -26,7 +26,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
  */
 
 // Section: Included Files
-/* cppcheck-suppress misra-c2012-21.6 */
+/* cppcheck-suppress premium-misra-c-2025-21.6 */
 /* coverity[misra_c_2012_rule_21_6_violation] */
 /* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
 #include <stdio.h>  /* Deviation: Debug/development logging only */
@@ -42,7 +42,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 // Section: Macro Definitions
 
 /** @brief Keystore base address for public key storage */
-#define KEY_ADDRESS 0x80D000ul
+#define KEY_ADDRESS 0x80D000UL
 
 /** @brief ECDSA P-384 public key size in bytes */
 #define P384_PUBLIC_KEY_SIZE 97UL
@@ -70,18 +70,8 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
  *       Uses KEYSTORE_MEMORY_READ macro for actual memory access.
  */
 Status_E read_PublicKey(uint32_t offset, size_t length, void* buffer)
-{    
+{
 
-    /* cppcheck-suppress misra-c2012-11.4
-    * 
-    *  (Rule 11.4) ADVISORY: A conversion should not be performed between a
-    *  pointer to object and an integer type
-    * 
-    *  Reasoning: The keystore is a binary object of data generated into an
-    *  assembly file which contains no label to use for reference to.  
-    *  Parsing of the keystore object happens at the start of the assigned
-    *  keystore storage address.
-    */
     VALIDATE_POINTER(buffer);
 
     /* Validate offset upper bound only (offset is unsigned, so >= 0 is implicit) */
@@ -94,6 +84,16 @@ Status_E read_PublicKey(uint32_t offset, size_t length, void* buffer)
         return STATUS_ERROR_LENGTH_EXCEEDS_MAX;
     }
 
+    /* cppcheck-suppress premium-misra-c-2025-11.4
+     *
+     * (Rule 11.4) Required: A conversion shall not be performed between a
+     * pointer to object and an arithmetic type.
+     *
+     * Reasoning: The keystore is a binary object of data generated into an
+     * assembly file which contains no label to use for reference to.
+     * Parsing of the keystore object happens at the start of the assigned
+     * keystore storage address.
+     */
     const uint8_t* publicKeyStart = (const uint8_t*)KEY_ADDRESS;
     KEYSTORE_MEMORY_READ(buffer, &publicKeyStart[offset], length);
     return STATUS_SUCCESS;

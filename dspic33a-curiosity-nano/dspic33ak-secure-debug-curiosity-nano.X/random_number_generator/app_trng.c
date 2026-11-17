@@ -25,7 +25,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
  */
 
 // Section: Included Files
-/* cppcheck-suppress misra-c2012-21.6 */
+/* cppcheck-suppress premium-misra-c-2025-21.6 */
 /* coverity[misra_c_2012_rule_21_6_violation] */
 /* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
 #include <stdio.h>  /* Deviation: Debug/development logging only */
@@ -146,7 +146,7 @@ Status_E IRT_SendRandomNumber(uint8_t randomChallenge[])
     RETURN_IF_ERROR(rngStatus);
 
     /* PRQA S 3684 ++ */ /* MISRA Rule 18.8 deviation - array size is a constant macro */
-    /* cppcheck-suppress misra-c2012-18.8 */
+    /* cppcheck-suppress premium-misra-c-2025-18.8 */
     uint32_t randomNumbersIn32BitFormat[GENERATED_RANDOM_NUMBER_SIZE_IN_FOUR_BYTES] = {0};
     /* PRQA S 3684 -- */
     uint32_t deviceId = IRT_ReadDeviceID();
@@ -189,10 +189,19 @@ Status_E IRT_SendRandomNumber(uint8_t randomChallenge[])
  */
 uint32_t IRT_ReadDeviceID(void)
 {
-    /* cppcheck-suppress misra-c2012-18.8 */
+    /* cppcheck-suppress premium-misra-c-2025-18.8 */
     /* PRQA S 3684 ++ */ /* MISRA Rule 18.8 deviation - __DEVID_LENGTH is a compiler-defined constant */
     uint8_t deviceIDBuffer[__DEVID_LENGTH] = {0U}; /* Deviation: Device-specific constant from XC compiler */
     /* PRQA S 3684 -- */
+    /* cppcheck-suppress premium-misra-c-2025-11.4
+     *
+     * (Rule 11.4) A conversion shall not be performed between a pointer to
+     * object and an arithmetic type.
+     *
+     * Reasoning: __DEVID_BASE is a compiler-defined constant holding the fixed
+     * address of the device ID. There is no symbol or label to reference, so
+     * the address must be converted to a pointer to read the device ID.
+     */
     const uint8_t* deviceIDAddress = (const uint8_t*)__DEVID_BASE;
     KEYSTORE_MEMORY_READ(deviceIDBuffer, &deviceIDAddress[0], __DEVID_LENGTH);
     return ((uint32_t)deviceIDBuffer[3] << 24) |

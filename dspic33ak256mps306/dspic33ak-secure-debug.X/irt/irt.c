@@ -25,7 +25,7 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
  */
 
 // Section: Included Files
-/* cppcheck-suppress misra-c2012-21.6 */
+/* cppcheck-suppress premium-misra-c-2025-21.6 */
 /* coverity[misra_c_2012_rule_21_6_violation] */
 /* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
 #include <stdio.h>
@@ -126,9 +126,9 @@ Status_E IRT_Secure_Debug_App(void)
     if (IRTCTRLbits.IACT != 0U)
     {
         /* PRQA S 3684 ++ */ /* MISRA Rule 18.8 deviation - array size is a constant macro */
-        /* cppcheck-suppress misra-c2012-18.8 */
+        /* cppcheck-suppress premium-misra-c-2025-18.8 */
         uint8_t randomNumberGenerated[RANDOM_NUMBER_TO_BE_SEND_SIZE_IN_BYTES] = {0};
-        /* cppcheck-suppress misra-c2012-18.8 */
+        /* cppcheck-suppress premium-misra-c-2025-18.8 */
         uint8_t sha384HashData[SHA384_HASH_SIZE_IN_BYTES] = {0};
         /* PRQA S 3684 -- */
 

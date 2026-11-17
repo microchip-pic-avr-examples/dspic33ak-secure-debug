@@ -56,21 +56,21 @@ static void Print_IRT_Status(void)
     msg = "[APP] PLCK=";
     while(*msg != '\0')
     {
-        UART1_Write(*msg);
+        UART1_Write((uint8_t)*msg);
         msg++;
     }
-    UART1_Write(plck ? '1' : '0');
+    UART1_Write((plck != 0U) ? (uint8_t)'1' : (uint8_t)'0');
 
     msg = " DONE=";
     while(*msg != '\0')
     {
-        UART1_Write(*msg);
+        UART1_Write((uint8_t)*msg);
         msg++;
     }
-    UART1_Write(done ? '1' : '0');
+    UART1_Write((done != 0U) ? (uint8_t)'1' : (uint8_t)'0');
 
-    UART1_Write('\r');
-    UART1_Write('\n');
+    UART1_Write((uint8_t)'\r');
+    UART1_Write((uint8_t)'\n');
 }
 
 /**
@@ -90,23 +90,35 @@ static void Demo_Application(void)
     SYSTEM_Initialize();
 
     /* UART line break and IRT status display */
-    UART1_Write('\r');
-    UART1_Write('\n');
+    UART1_Write((uint8_t)'\r');
+    UART1_Write((uint8_t)'\n');
     Print_IRT_Status();
 
     /* Infinite application loop */
-    while(true)
+    for(;;)
     {
         /* Delay for LED toggle timing */
-        for(volatile uint32_t i = 0U; i < DELAY_ITERATIONS; i++)
+        for(uint32_t i = 0U; i < DELAY_ITERATIONS; i++)
         {
-            /* Empty delay loop */
+            /* The nop keeps the compiler from removing the busy-wait loop */
+            __builtin_nop();
         }
 
         /* Send heartbeat character */
-        UART1_Write('*');
+        UART1_Write((uint8_t)'*');
 
         /* Toggle LED */
+        /* cppcheck-suppress premium-misra-c-2025-10.3
+         *
+         * (Rule 10.3) The value of an expression shall not be assigned to an
+         * object with a narrower essential type or of a different essential
+         * type category.
+         *
+         * Reasoning: LED_Toggle() is an MCC-generated macro in pins.h that
+         * expands to (_LATD0 ^= 1), an unsigned bit-field XORed with a signed
+         * constant. The generated file is overwritten on MCC regeneration, so
+         * it is not modified here.
+         */
         LED_Toggle();
     }
 }
