@@ -101,9 +101,5 @@ int main(void)
     appEntry();
 
     /* Unreachable - application never returns */
-    while(1)
-    {
-        /* Intentionally empty: never reached */
-    }
     return (EXIT_SUCCESS);
 }

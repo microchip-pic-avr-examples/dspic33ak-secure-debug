@@ -72,6 +72,17 @@ Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 Status_E read_PublicKey(uint32_t offset, size_t length, void* buffer)
 {
 
+    /* cppcheck-suppress premium-misra-c-2025-14.4
+     *
+     * (Rule 14.4) Required: The controlling expression of an if statement and
+     * the controlling expression of an iteration-statement shall have
+     * essentially Boolean type.
+     *
+     * Reasoning: VALIDATE_POINTER expands to the standard do { ... } while (false)
+     * idiom for statement-like macros. The stdbool.h macro 'false' expands to
+     * the int constant 0, which the checker does not treat as essentially
+     * Boolean. The loop body executes exactly once, so behavior is unaffected.
+     */
     VALIDATE_POINTER(buffer);
 
     /* Validate offset upper bound only (offset is unsigned, so >= 0 is implicit) */
