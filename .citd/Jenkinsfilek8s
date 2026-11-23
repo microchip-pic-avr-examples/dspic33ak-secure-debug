@@ -60,7 +60,7 @@ pipeline {
 
     options {
         timestamps()
-        timeout(time: 30, unit: 'MINUTES')
+        timeout(time: 120, unit: 'MINUTES')
     }
 
     stages {
@@ -94,19 +94,18 @@ pipeline {
 		
 		
 		//MisraCheck code analysis
-        stage('MISRA Check') {
+        stage('MISRA Check Premium Analysis') {
             steps {
                 script {
-				    misraCheck(
+                    misraCheckPremium(
                         sourceProjectPath: "${env.MPLABX_PROJECT_SOURCE}",
-						excludePattern : "*.pem,*.json,*.sh,*.py,*.bat",
-						excludePath : "*/ecdsaKeys/",
-                        includeArchivePattern : "*.c"
+                        suppress:"*:dspic33a-curiosity-nano/dspic33ak-demo-application.X/mcc_generated_files/**,*:dspic33ak256mps306/dspic33ak-demo-application.X/mcc_generated_files/**,*:dspic33ak512mps512/dspic33ak-demo-application.X/mcc_generated_files/**,*:lib/**,*:test/**,*:dspic33ak256mps306/dspic33ak-secure-debug.X/mcc_generated_files/**,*:dspic33a-curiosity-nano/dspic33ak-secure-debug-curiosity-nano.X/mcc_generated_files/**,*:dspic33ak512mps512/dspic33ak-secure-debug.X/mcc_generated_files/**",
+                        debugMode: true
                     )
                 }
             }
         }
-        
+
         // Validate main.json file
 		stage('Validate main.json') {            
             steps {
