@@ -73,6 +73,40 @@ static volatile TIMER_STATE delayState = {0, 0, NULL};
 /** @brief Timer manager initialization flag */
 static volatile uint8_t isInitialized = 0;
 
+// Section: Local Functions
+
+/**
+ * @brief Reads the running flag of a timer.
+ * @details Performs a single volatile read into a local so that callers never
+ *          access a volatile object directly inside a larger expression
+ *          (MISRA C:2025 Rules 13.2 and 13.5).
+ *
+ * @param[in] state Timer state to read.
+ *
+ * @retval true  The timer is running.
+ * @retval false The timer is stopped.
+ */
+static bool ReadRunning(const volatile TIMER_STATE *state)
+{
+    bool running = state->isRunning;
+    return running;
+}
+
+/**
+ * @brief Reads the elapsed-seconds counter of a timer.
+ * @details Performs a single volatile read into a local, as described for
+ *          ReadRunning().
+ *
+ * @param[in] state Timer state to read.
+ *
+ * @return Elapsed seconds counted since the timer was started.
+ */
+static uint32_t ReadElapsed(const volatile TIMER_STATE *state)
+{
+    uint32_t elapsed = state->elapsedSeconds;
+    return elapsed;
+}
+
 // Section: Interface Functions
 
 Status_E TimerManager_Initialize(void)
@@ -163,15 +197,15 @@ Status_E TimerManager_Stop(TIMER_TYPE timerType)
     {
         case TIMER_TMR1:
         {
-            bool tmr1Run = tmr1State.isRunning;
+            bool tmr1Run = ReadRunning(&tmr1State);
             if (tmr1Run)
             {
                 tmr1State.isRunning = TM_FALSE;
-                bool spiRun = spiState.isRunning;
+                bool spiRun = ReadRunning(&spiState);
                 if (!spiRun) {
                     TMR1_Stop();
                 }
-                uint32_t elapsed = tmr1State.elapsedSeconds;
+                uint32_t elapsed = ReadElapsed(&tmr1State);
                 (void)printf("\r\n[INFO] TMR1 stopped. Timeout counter = %lu", elapsed);
             }
             return STATUS_SUCCESS;
@@ -179,15 +213,15 @@ Status_E TimerManager_Stop(TIMER_TYPE timerType)
 
         case TIMER_SPI_TIMEOUT:
         {
-            bool spiRun = spiState.isRunning;
+            bool spiRun = ReadRunning(&spiState);
             if (spiRun)
             {
                 spiState.isRunning = TM_FALSE;
-                bool tmr1Run = tmr1State.isRunning;
+                bool tmr1Run = ReadRunning(&tmr1State);
                 if (!tmr1Run) {
                     TMR1_Stop();
                 }
-                uint32_t elapsed = spiState.elapsedSeconds;
+                uint32_t elapsed = ReadElapsed(&spiState);
                 (void)printf("\r\n[INFO] SPI timeout timer stopped. Elapsed = %lu seconds", elapsed);
             }
             return STATUS_SUCCESS;
@@ -195,12 +229,12 @@ Status_E TimerManager_Stop(TIMER_TYPE timerType)
 
         case TIMER_DELAY:
         {
-            bool delayRun = delayState.isRunning;
+            bool delayRun = ReadRunning(&delayState);
             if (delayRun)
             {
                 delayState.isRunning = TM_FALSE;
-                bool tmr1Run = tmr1State.isRunning;
-                bool spiRun  = spiState.isRunning;
+                bool tmr1Run = ReadRunning(&tmr1State);
+                bool spiRun  = ReadRunning(&spiState);
                 if (!tmr1Run && !spiRun) {
                     TMR1_Stop();
                 }
@@ -221,18 +255,19 @@ bool TimerManager_IsRunning(TIMER_TYPE timerType)
     switch (timerType)
     {
         case TIMER_TMR1:
-            running = tmr1State.isRunning;
+            running = ReadRunning(&tmr1State);
             break;
 
         case TIMER_SPI_TIMEOUT:
-            running = spiState.isRunning;
+            running = ReadRunning(&spiState);
             break;
 
         case TIMER_DELAY:
-            running = delayState.isRunning;
+            running = ReadRunning(&delayState);
             break;
 
         default:
+            /* Unknown timer type: return the initialized value (false) */
             break;
     }
 
@@ -241,7 +276,7 @@ bool TimerManager_IsRunning(TIMER_TYPE timerType)
 
 uint32_t TimerManager_GetElapsedSeconds(void)
 {
-    uint32_t elapsed = tmr1State.elapsedSeconds;
+    uint32_t elapsed = ReadElapsed(&tmr1State);
     return elapsed;
 }
 
@@ -252,18 +287,19 @@ uint32_t TimerManager_GetElapsedSecondsByType(TIMER_TYPE timerType)
     switch (timerType)
     {
         case TIMER_TMR1:
-            elapsed = tmr1State.elapsedSeconds;
+            elapsed = ReadElapsed(&tmr1State);
             break;
 
         case TIMER_SPI_TIMEOUT:
-            elapsed = spiState.elapsedSeconds;
+            elapsed = ReadElapsed(&spiState);
             break;
 
         case TIMER_DELAY:
-            elapsed = delayState.elapsedSeconds;
+            elapsed = ReadElapsed(&delayState);
             break;
 
         default:
+            /* Unknown timer type: return the initialized value (0) */
             break;
     }
 

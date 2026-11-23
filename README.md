@@ -74,7 +74,7 @@
       - [6.5.4 Additional Arguments](#654-additional-arguments)
    - [6.6 Execution Flow and Script Operation](#66-execution-flow-and-script-operation)
       - [6.6.1 Script Initialization](#661-script-initialization)
-      - [6.6.2 Enter Secure Debug Service Mode and User Confirmation](#662-enter-secure-debug-service-mode-and-user-confirmation)
+      - [6.6.2 Enter IRT Interactive Mode and User Confirmation](#662-enter-irt-interactive-mode-and-user-confirmation)
       - [6.6.3 IRT Authentication Flow](#663-irt-authentication-flow)
       - [6.6.4 Receive Challenge from Device](#664-receive-challenge-from-device)
       - [6.6.5 Compute Hash and Sign the Challenge](#665-compute-hash-and-sign-the-challenge)
@@ -83,13 +83,13 @@
       - [6.6.8 IRT Completes and Transfers Control to Application](#668-irt-completes-and-transfers-control-to-application)
       - [6.6.9 Script Completes](#669-script-completes)
       - [6.6.10 Post-Authentication: Start Debugging](#6610-post-authentication-start-debugging)
-   - [6.7 Technical Details: Secure Debug Service Mode, ICSP Mode Entry, and MCHR](#67-technical-details-secure-debug-service-mode-icsp-mode-entry-and-mchr)
+   - [6.7 Technical Details: Rate Limiting, IRT Interactive Mode, ICSP Mode Entry, and MCHR](#67-technical-details-rate-limiting-irt-interactive-mode-icsp-mode-entry-and-mchr)
       - [6.7.1 Rate Limiting Overview](#671-rate-limiting-overview)
-      - [6.7.2 What is Secure Debug Service Mode?](#672-what-is-secure-debug-service-mode)
-      - [6.7.3 Secure Debug Service Mode Special Access Privileges](#673-secure-debug-service-mode-special-access-privileges)
-      - [6.7.4 Secure Debug Service Mode Use Cases](#674-secure-debug-service-mode-use-cases)
+      - [6.7.2 What is IRT Interactive Mode?](#672-what-is-irt-interactive-mode)
+      - [6.7.3 IRT Interactive Mode Special Access Privileges](#673-irt-interactive-mode-special-access-privileges)
+      - [6.7.4 IRT Interactive Mode Use Cases](#674-irt-interactive-mode-use-cases)
       - [6.7.5 ICSP Lines Used for Communication](#675-icsp-lines-used-for-communication)
-      - [6.7.6 Secure Debug Service Mode Entry Sequence: MCHR](#676-secure-debug-service-mode-entry-sequence-mchr)
+      - [6.7.6 IRT Interactive Mode Entry Sequence: MCHR](#676-irt-interactive-mode-entry-sequence-mchr)
    - [6.8 Debug Access Behavior](#68-debug-access-behavior)
    - [6.9 Launching the Debugger Without Reprogramming](#69-launching-the-debugger-without-reprogramming)
       - [6.9.1 Prerequisites](#691-prerequisites)
@@ -154,7 +154,7 @@ These example IRT firmware projects **demonstrate only the Secure Debug feature*
 
 **What These Examples Include:**
 - ✅ Secure Debug authentication using ECDSA P&#8209;384
-- ✅ Secure Debug Service Mode communication protocol implementation
+- ✅ IRT Interactive Mode communication protocol implementation
 - ✅ Challenge-response cryptographic verification
 - ✅ IRT firmware structure and configuration
 - ✅ Rate limiting and timeout mechanisms
@@ -210,12 +210,12 @@ The table below lists the specific hardware requirements for all example project
 
 | IRT Project | Application Project | Target Device | Target Board | Compatible Debugger | Notes |
 |-------------|--------------------------|-------------------|--------------|---------------------|-------|
-| **dspic33a-curiosity-nano/<br>dspic33ak-secure-debug-curiosity-nano.X** | **dspic33a-curiosity-nano/<br>dspic33ak-demo-application.X** | dsPIC33AK512MPS506 | dsPIC33AK512MPS506 Curiosity Nano Evaluation Kit | PICkit® 5 | Curiosity Nano has onboard PKOB Nano debugger which **does not support Secure Debug Service Mode entry**. Use external PICkit® 5. See [PICKit5 Connections](dspic33a-curiosity-nano/PICKit5_Connections.md) for wiring. |
+| **dspic33a-curiosity-nano/<br>dspic33ak-secure-debug-curiosity-nano.X** | **dspic33a-curiosity-nano/<br>dspic33ak-demo-application.X** | dsPIC33AK512MPS506 | dsPIC33AK512MPS506 Curiosity Nano Evaluation Kit | PICkit® 5 | Curiosity Nano has onboard PKOB Nano debugger which **does not support IRT Interactive Mode entry**. Use external PICkit® 5. See [PICKit5 Connections](dspic33a-curiosity-nano/PICKit5_Connections.md) for wiring. |
 | **dspic33ak256mps306/<br>dspic33ak-secure-debug.X** | **dspic33ak256mps306/<br>dspic33ak-demo-application.X** | dsPIC33AK256MPS306 DIM | dsPIC33A Curiosity Platform Development Board | PICkit® 5, PKOB4 | PKOB4: Onboard debugger (no external connection). PICkit® 5: External, connect to ICSP header. |
 | **dspic33ak512mps512/<br>dspic33ak-secure-debug.X** | **dspic33ak512mps512/<br>dspic33ak-demo-application.X** | dsPIC33AK512MPS512 DIM | dsPIC33A Curiosity Platform Development Board | PICkit® 5, PKOB4 | PKOB4: Onboard debugger (no external connection). PICkit® 5: External, connect to ICSP header. |
 
 **Additional Hardware Notes:**
-- **Curiosity Nano boards:** Onboard PKOB Nano debugger does NOT support Secure Debug Service Mode entry. External PICkit® 5 required.
+- **Curiosity Nano boards:** Onboard PKOB Nano debugger does NOT support IRT Interactive Mode entry. External PICkit® 5 required.
 - **Curiosity Platform boards:** 
   - **PKOB4:** Onboard debugger, no external connection required
   - **PICkit® 5:** External debugger, requires connection to ICSP header
@@ -543,11 +543,11 @@ Configure SPI communication using the ICSP (In-Circuit Serial Programming) pins:
 
 **SPI Purpose and Usage:**
 - Secure debug authentication
-- Secure Debug Service Mode communication
+- IRT Interactive Mode communication
 - Bidirectional challenge-response data exchange between the debugger tool and the IRT firmware
 
 **Important Notes:**
-- **Half-duplex SPI configuration is a firmware design choice** and is not inherently related to Secure Debug Service Mode. This mode is selected because the ICSP interface uses a single bidirectional PGD line for both transmit and receive operations.
+- **Half-duplex SPI configuration is a firmware design choice** and is not inherently related to IRT Interactive Mode. Half-duplex mode is selected because the ICSP interface uses a single bidirectional PGD line for both transmit and receive operations.
 - For detailed technical explanation of why ICSP lines are used, pin mapping, and protocol details, see [Section 6.7.5 ICSP Lines Used for Communication](#675-icsp-lines-used-for-communication).
 
 <a name="42-hardware-setup"></a>
@@ -605,7 +605,7 @@ All example projects support the following debugger/programmer tools for secure 
 
 **For dsPIC33AK512MPS506 Curiosity Nano Evaluation Kit:**
 
-**⚠️ Important:** The Curiosity Nano board has an **onboard PKOB Nano debugger** that **does NOT support Secure Debug Service Mode entry**. You must use an **external PICkit® 5** debugger.
+**⚠️ Important:** The Curiosity Nano board has an **onboard PKOB Nano debugger** that **does NOT support IRT Interactive Mode entry**. You must use an **external PICkit® 5** debugger.
 
 **Wiring Requirements:**
 - The PICkit® 5 connection is **not straightforward** on Curiosity Nano boards
@@ -742,7 +742,7 @@ This section explains how to use the host-side authentication script to communic
 
 This installation will be performed automatically during script execution if dependencies are missing. Refer to the contents below for manual installation.
 
-Open a command prompt in the repository root folder (where `requirements.txt` is located) and install all required packages using:
+Open a command prompt in the secure-debug-utils folder (where `requirements.txt` is located) and install all required packages using:
 
 ```
 pip install -r requirements.txt
@@ -868,10 +868,10 @@ The script automatically:
 Scripts Supported :: [list of available commands]
 ```
 
-<a name="662-enter-secure-debug-service-mode-and-user-confirmation"></a>
-#### 6.6.2 Enter Secure Debug Service Mode and User Confirmation
+<a name="662-enter-irt-interactive-mode-and-user-confirmation"></a>
+#### 6.6.2 Enter IRT Interactive Mode and User Confirmation
 
-The script sends the MCHR sequence to enter Secure Debug Service Mode and establish SPI communication on ICSP pins (PGC/PGD). For detailed technical information about this mode and the MCHR entry sequence, see [Section 6.7 Technical Details](#67-technical-details-secure-debug-service-mode-icsp-mode-entry-and-mchr).
+The script sends the MCHR sequence to enter IRT Interactive Mode and establish SPI communication on ICSP pins (PGC/PGD). For detailed technical information about this mode and the MCHR entry sequence, see [Section 6.7 Technical Details](#67-technical-details-rate-limiting-irt-interactive-mode-icsp-mode-entry-and-mchr).
 
 The script then prompts for user confirmation:
 ```
@@ -892,7 +892,7 @@ Once the user confirms authentication, the IRT firmware (`IRT_Secure_Debug_App()
 
 1. **System Initialization** – Initialize UART, SPI, TRNG, TMR1 peripherals
 2. **Status Report** – Print IRTCTRL register and BKBUG status via UART
-3. **IACT Verification** – Check if `IRTCTRLbits.IACT` is set (Secure Debug Service Mode active)
+3. **IACT Verification** – Check if `IRTCTRLbits.IACT` is set (IRT Interactive Mode active)
    - If IACT not set: Skip authentication, return immediately to `main()`
    - If IACT set: Proceed to rate limiting check
 
@@ -1094,8 +1094,8 @@ After successful authentication:
 - Check UART terminal for specific error messages
 - Ensure all secure debug configuration requirements are met (see [Section 1.3 Secure Debug Configuration Requirements](#13-secure-debug-configuration-requirements))
 
-<a name="67-technical-details-secure-debug-service-mode-icsp-mode-entry-and-mchr"></a>
-### 6.7 Technical Details: Secure Debug Service Mode, ICSP Mode Entry, and MCHR
+<a name="67-technical-details-rate-limiting-irt-interactive-mode-icsp-mode-entry-and-mchr"></a>
+### 6.7 Technical Details: Rate Limiting, IRT Interactive Mode, ICSP Mode Entry, and MCHR
 
 <a name="671-rate-limiting-overview"></a>
 #### 6.7.1 Rate Limiting Overview
@@ -1139,34 +1139,34 @@ On load, the valid slot with the highest sequence number is used. If neither slo
 
 ---
 
-<a name="672-what-is-secure-debug-service-mode"></a>
-#### 6.7.2 What is Secure Debug Service Mode?
+<a name="672-what-is-irt-interactive-mode"></a>
+#### 6.7.2 What is IRT Interactive Mode?
 
-**Secure Debug Service Mode** is a special test mode designed specifically for IRT (Immutable Root of Trust) firmware interaction. It provides a secure communication channel between external debugger tools and the device when IRT is enabled.
+**IRT Interactive Mode** is a special test mode designed specifically for IRT (Immutable Root of Trust) firmware interaction. It provides a secure communication channel between external debugger tools and the device when IRT is enabled.
 
 **Basic Characteristics:**
 - **Entry Requirement:** Only available when IRT (Immutable Root of Trust) is enabled
 - **Purpose:** Signals to the device that an external tool wants to communicate with IRT firmware
 - **Execution Behavior:** Device executes user program Flash, where IRT firmware executes first and takes full control
 
-<a name="673-secure-debug-service-mode-special-access-privileges"></a>
-#### 6.7.3 Secure Debug Service Mode Special Access Privileges
+<a name="673-irt-interactive-mode-special-access-privileges"></a>
+#### 6.7.3 IRT Interactive Mode Special Access Privileges
 
-Secure Debug Service Mode has unique access exemptions that other test modes do not have:
+IRT Interactive Mode has unique access exemptions that other test modes do not have:
 
 - Full access to **User Program/Data Flash** (read, write, execute) even when code protect is enabled
 - Ability to **erase and program Flash** even when TPED (Test/Programming/Erase Disable) is enabled
 - **Write access to User Configuration Area (UCA)** when other modes are blocked
 
 **Key Security Principle:**
-> "When both code protect and TPED are enabled, external tools cannot enable debug, access user program or user data Flash, modify Flash, or disable code protect. Programming and erase of Flash can only be done in mission mode or IRT interactive mode (Secure Debug Service Mode Entry)."
+> "When both code protect and TPED are enabled, external tools cannot enable debug, access user program or user data Flash, modify Flash, or disable code protect. Programming and erase of Flash can only be done in mission mode or IRT interactive mode."
 
-This means **Secure Debug Service Mode is the ONLY external path** for accessing a fully locked device.
+This means **IRT Interactive Mode is the ONLY external path** for accessing a fully locked device.
 
-<a name="674-secure-debug-service-mode-use-cases"></a>
-#### 6.7.4 Secure Debug Service Mode Use Cases
+<a name="674-irt-interactive-mode-use-cases"></a>
+#### 6.7.4 IRT Interactive Mode Use Cases
 
-Secure Debug Service Mode can be used for various secure operations:
+IRT Interactive Mode can be used for various secure operations:
 1. **Device Identification** – Query device information securely
 2. **Device Status Queries** – Check security status, configuration
 3. **Key Updates** – Provision or update cryptographic keys
@@ -1189,7 +1189,7 @@ The secure debug authentication uses the standard ICSP programming pins for comm
 
 **SPI Communication Support:**
 - Half-duplex SPI slave/client communication over PGC/PGD is **always supported** on dsPIC33AK devices
-- This capability is **not specific** to Secure Debug Service Mode, Secure Debug, or PPS (Peripheral Pin Select) configuration
+- This capability is **not specific** to IRT Interactive Mode, Secure Debug, or PPS (Peripheral Pin Select) configuration
 - The SPI interface is inherently available for firmware-defined protocols over the ICSP pins
 
 **Communication Protocol:**
@@ -1202,19 +1202,19 @@ The secure debug authentication uses the standard ICSP programming pins for comm
 For detailed information on ICSP programming specifications, refer to the official documentation:
 [dsPIC33AK512MC510 and dsPIC33AK512MPS512 Family Programming Specification (DS70005509)](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/ProgrammingSpecifications/dsPIC33AK512MC510-and-dsPIC33AK512MPS512-Family-Programming-Specification-DS70005509.pdf)
 
-<a name="676-secure-debug-service-mode-entry-sequence-mchr"></a>
-#### 6.7.6 Secure Debug Service Mode Entry Sequence: MCHR
+<a name="676-irt-interactive-mode-entry-sequence-mchr"></a>
+#### 6.7.6 IRT Interactive Mode Entry Sequence: MCHR
 
-**Secure Debug Service Mode entry via MCHR:**
-1. Secure Debug Service Mode is entered by sending a **32-bit entry sequence** on the PGC/PGD pins
+**IRT Interactive Mode entry via MCHR:**
+1. IRT Interactive Mode is entered by sending a **32-bit entry sequence** on the PGC/PGD pins
 2. The entry sequence is: **`0x4D434852`** (ASCII: **"MCHR"**)
 3. Upon detecting this sequence, the device:
-   - Enters Secure Debug Service Mode
+   - Enters IRT Interactive Mode
    - Sets **`IRTCTRLbits.IACT = 1`** (IRT Interactive mode active)
    - Transfers control to IRT firmware for authentication
 
 **Why "MCHR"?**
-The MCHR sequence is a predefined entry pattern recognized by the device hardware to trigger Secure Debug Service Mode entry. It serves as a handshake initiation sequence between the debugger and the device.
+The MCHR sequence is a predefined entry pattern recognized by the device hardware to trigger IRT Interactive Mode entry. It serves as a handshake initiation sequence between the debugger and the device.
 
 ---
 
