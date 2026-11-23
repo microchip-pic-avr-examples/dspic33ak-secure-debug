@@ -132,7 +132,7 @@ Status_E IRT_Secure_Debug_App(void)
         uint8_t sha384HashData[SHA384_HASH_SIZE_IN_BYTES] = {0};
         /* PRQA S 3684 -- */
 
-        LOG_IRT_INFO("In IACT (Secure Debug Service Mode Entry) mode...");
+        LOG_IRT_INFO("In IACT (IRT Interactive Mode Entry) mode...");
         /* Initialize timer manager for rate limiting */
         Status_E timerInitStatus = TimerManager_Initialize();
         if (IS_ERROR(timerInitStatus) != false)
