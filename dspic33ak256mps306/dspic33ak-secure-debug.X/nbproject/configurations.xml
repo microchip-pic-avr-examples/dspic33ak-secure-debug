@@ -4,36 +4,44 @@
     <logicalFolder name="HeaderFiles"
                    displayName="Header Files"
                    projectFiles="true">
-      <logicalFolder name="f1" displayName="crypto" projectFiles="true">
-        <logicalFolder name="f1" displayName="common_crypto" projectFiles="true">
-          <itemPath>crypto/common_crypto/crypto_aead_cipher.h</itemPath>
-          <itemPath>crypto/common_crypto/crypto_common.h</itemPath>
-          <itemPath>crypto/common_crypto/crypto_digsign.h</itemPath>
-          <itemPath>crypto/common_crypto/crypto_hash.h</itemPath>
-          <itemPath>crypto/common_crypto/crypto_kas.h</itemPath>
-          <itemPath>crypto/common_crypto/crypto_mac_cipher.h</itemPath>
-          <itemPath>crypto/common_crypto/crypto_rng.h</itemPath>
-          <itemPath>crypto/common_crypto/crypto_sym_cipher.h</itemPath>
-        </logicalFolder>
-        <logicalFolder name="f2" displayName="drivers" projectFiles="true">
-          <logicalFolder name="f1" displayName="library" projectFiles="true">
-            <itemPath>crypto/drivers/library/cam_ecdsa.h</itemPath>
-            <itemPath>crypto/drivers/library/cam_hash.h</itemPath>
-            <itemPath>crypto/drivers/library/cam_pke.h</itemPath>
-            <itemPath>crypto/drivers/library/cam_trng.h</itemPath>
-            <itemPath>crypto/drivers/library/cam_version.h</itemPath>
-            <itemPath>crypto/drivers/library/cam_device.h</itemPath>
+      <logicalFolder name="crypto" displayName="crypto" projectFiles="true">
+        <logicalFolder name="common_crypto"
+                       displayName="common_crypto"
+                       projectFiles="true">
+          <logicalFolder name="src" displayName="src" projectFiles="true">
           </logicalFolder>
-          <logicalFolder name="f2" displayName="wrapper" projectFiles="true">
-            <itemPath>crypto/drivers/wrapper/crypto_aead_cam06048_wrapper.h</itemPath>
-            <itemPath>crypto/drivers/wrapper/crypto_cam06048_wrapper.h</itemPath>
-            <itemPath>crypto/drivers/wrapper/crypto_digisign_cam06048_wrapper.h</itemPath>
-            <itemPath>crypto/drivers/wrapper/crypto_hash_cam06048_wrapper.h</itemPath>
-            <itemPath>crypto/drivers/wrapper/crypto_hash_shake_cam06048_wrapper.h</itemPath>
-            <itemPath>crypto/drivers/wrapper/crypto_kas_cam06048_wrapper.h</itemPath>
-            <itemPath>crypto/drivers/wrapper/crypto_mac_cam06048_wrapper.h</itemPath>
-            <itemPath>crypto/drivers/wrapper/crypto_rng_cam06048_wrapper.h</itemPath>
-            <itemPath>crypto/drivers/wrapper/crypto_sym_cam06048_wrapper.h</itemPath>
+          <itemPath>../../lib/cam_06048/crypto/common_crypto/crypto_aead_cipher.h</itemPath>
+          <itemPath>../../lib/cam_06048/crypto/common_crypto/crypto_common.h</itemPath>
+          <itemPath>../../lib/cam_06048/crypto/common_crypto/crypto_digsign.h</itemPath>
+          <itemPath>../../lib/cam_06048/crypto/common_crypto/crypto_hash.h</itemPath>
+          <itemPath>../../lib/cam_06048/crypto/common_crypto/crypto_kas.h</itemPath>
+          <itemPath>../../lib/cam_06048/crypto/common_crypto/crypto_mac_cipher.h</itemPath>
+          <itemPath>../../lib/cam_06048/crypto/common_crypto/crypto_rng.h</itemPath>
+          <itemPath>../../lib/cam_06048/crypto/common_crypto/crypto_sym_cipher.h</itemPath>
+        </logicalFolder>
+        <logicalFolder name="drivers" displayName="drivers" projectFiles="true">
+          <logicalFolder name="library" displayName="library" projectFiles="true">
+            <itemPath>../../lib/cam_06048/crypto/drivers/library/cam_aes.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/library/cam_device.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/library/cam_ecdh.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/library/cam_ecdsa.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/library/cam_hash.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/library/cam_pke.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/library/cam_trng.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/library/cam_version.h</itemPath>
+          </logicalFolder>
+          <logicalFolder name="wrapper" displayName="wrapper" projectFiles="true">
+            <logicalFolder name="src" displayName="src" projectFiles="true">
+            </logicalFolder>
+            <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/crypto_aead_cam06048_wrapper.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/crypto_cam06048_wrapper.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/crypto_digisign_cam06048_wrapper.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/crypto_hash_cam06048_wrapper.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/crypto_hash_shake_cam06048_wrapper.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/crypto_kas_cam06048_wrapper.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/crypto_mac_cam06048_wrapper.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/crypto_rng_cam06048_wrapper.h</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/crypto_sym_cam06048_wrapper.h</itemPath>
           </logicalFolder>
         </logicalFolder>
       </logicalFolder>
@@ -103,7 +111,9 @@
                      projectFiles="true">
         <itemPath>timer_manager/timer_manager.h</itemPath>
       </logicalFolder>
-      <itemPath>common.h</itemPath>
+      <itemPath>../../common/utils/common_strings.h</itemPath>
+      <itemPath>../../common/utils/debug_log.h</itemPath>
+      <itemPath>../../common/utils/common.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -114,36 +124,39 @@
     <logicalFolder name="LinkerScript"
                    displayName="Linker Files"
                    projectFiles="true">
+      <itemPath>p33AK256MPS306.gld</itemPath>
     </logicalFolder>
     <logicalFolder name="SourceFiles"
                    displayName="Source Files"
                    projectFiles="true">
-      <logicalFolder name="f1" displayName="cyrpto" projectFiles="true">
-        <logicalFolder name="f1" displayName="common_crypto" projectFiles="true">
-          <logicalFolder name="f1" displayName="src" projectFiles="true">
-            <itemPath>crypto/common_crypto/src/crypto_aead_cipher.c</itemPath>
-            <itemPath>crypto/common_crypto/src/crypto_digsign.c</itemPath>
-            <itemPath>crypto/common_crypto/src/crypto_hash.c</itemPath>
-            <itemPath>crypto/common_crypto/src/crypto_kas.c</itemPath>
-            <itemPath>crypto/common_crypto/src/crypto_mac_cipher.c</itemPath>
-            <itemPath>crypto/common_crypto/src/crypto_rng.c</itemPath>
-            <itemPath>crypto/common_crypto/src/crypto_sym_cipher.c</itemPath>
+      <logicalFolder name="crypto" displayName="crypto" projectFiles="true">
+        <logicalFolder name="common_crypto"
+                       displayName="common_crypto"
+                       projectFiles="true">
+          <logicalFolder name="src" displayName="src" projectFiles="true">
+            <itemPath>../../lib/cam_06048/crypto/common_crypto/src/crypto_aead_cipher.c</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/common_crypto/src/crypto_digsign.c</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/common_crypto/src/crypto_hash.c</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/common_crypto/src/crypto_kas.c</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/common_crypto/src/crypto_mac_cipher.c</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/common_crypto/src/crypto_rng.c</itemPath>
+            <itemPath>../../lib/cam_06048/crypto/common_crypto/src/crypto_sym_cipher.c</itemPath>
           </logicalFolder>
         </logicalFolder>
-        <logicalFolder name="f2" displayName="drivers" projectFiles="true">
-          <logicalFolder name="f1" displayName="library" projectFiles="true">
+        <logicalFolder name="drivers" displayName="drivers" projectFiles="true">
+          <logicalFolder name="library" displayName="library" projectFiles="true">
           </logicalFolder>
-          <logicalFolder name="f2" displayName="wrapper" projectFiles="true">
-            <logicalFolder name="f1" displayName="src" projectFiles="true">
-              <itemPath>crypto/drivers/wrapper/src/crypto_aead_cam06048_wrapper.c</itemPath>
-              <itemPath>crypto/drivers/wrapper/src/crypto_cam06048_wrapper.c</itemPath>
-              <itemPath>crypto/drivers/wrapper/src/crypto_digisign_cam06048_wrapper.c</itemPath>
-              <itemPath>crypto/drivers/wrapper/src/crypto_hash_cam06048_wrapper.c</itemPath>
-              <itemPath>crypto/drivers/wrapper/src/crypto_hash_shake_cam06048_wrapper.c</itemPath>
-              <itemPath>crypto/drivers/wrapper/src/crypto_kas_cam06048_wrapper.c</itemPath>
-              <itemPath>crypto/drivers/wrapper/src/crypto_mac_cam06048_wrapper.c</itemPath>
-              <itemPath>crypto/drivers/wrapper/src/crypto_rng_cam06048_wrapper.c</itemPath>
-              <itemPath>crypto/drivers/wrapper/src/crypto_sym_cam06048_wrapper.c</itemPath>
+          <logicalFolder name="wrapper" displayName="wrapper" projectFiles="true">
+            <logicalFolder name="src" displayName="src" projectFiles="true">
+              <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/src/crypto_aead_cam06048_wrapper.c</itemPath>
+              <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/src/crypto_cam06048_wrapper.c</itemPath>
+              <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/src/crypto_digisign_cam06048_wrapper.c</itemPath>
+              <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/src/crypto_hash_cam06048_wrapper.c</itemPath>
+              <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/src/crypto_hash_shake_cam06048_wrapper.c</itemPath>
+              <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/src/crypto_kas_cam06048_wrapper.c</itemPath>
+              <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/src/crypto_mac_cam06048_wrapper.c</itemPath>
+              <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/src/crypto_rng_cam06048_wrapper.c</itemPath>
+              <itemPath>../../lib/cam_06048/crypto/drivers/wrapper/src/crypto_sym_cam06048_wrapper.c</itemPath>
             </logicalFolder>
           </logicalFolder>
         </logicalFolder>
@@ -231,9 +244,8 @@
     <Elem>../../secure-debug-utils/timer_manager</Elem>
     <Elem>../../secure-debug-utils/read_public_key</Elem>
     <Elem>../../secure-debug-utils/rate_limiting</Elem>
-    <Elem>../../common/utils/error_codes</Elem>
-    <Elem>../../common/utils/nvm</Elem>
-    <Elem>../../common/utils/read_public_key</Elem>
+    <Elem>../../lib/cam_06048/crypto</Elem>
+    <Elem>../../common/utils</Elem>
   </sourceRootList>
   <projectmakefile>Makefile</projectmakefile>
   <confs>
@@ -243,25 +255,40 @@
         <targetDevice>dsPIC33AK256MPS306</targetDevice>
         <targetHeader></targetHeader>
         <targetPluginBoard></targetPluginBoard>
-        <platformTool>PK5Tool</platformTool>
+        <platformTool>pkob4hybrid</platformTool>
         <languageToolchain>XCDSC</languageToolchain>
         <languageToolchainVersion>3.31.00</languageToolchainVersion>
         <platform>3</platform>
       </toolsSet>
       <packs>
-        <pack name="dsPIC33AK-MP_DFP" vendor="Microchip" version="1.4.260"/>
+        <pack name="dsPIC33AK-MP_DFP" vendor="Microchip" version="1.5.269"/>
       </packs>
       <ScriptingSettings>
       </ScriptingSettings>
       <compileType>
         <linkerTool>
           <linkerLibItems>
-            <linkerLibFileItem>crypto/drivers/library/libcam06048-dspic33a.a</linkerLibFileItem>
+            <linkerLibFileItem>../../lib/cam_06048/crypto/drivers/library/libcam06048-dspic33a.a</linkerLibFileItem>
           </linkerLibItems>
         </linkerTool>
         <archiverTool>
         </archiverTool>
         <loading>
+          <makeArtifact PL="../dspic33ak-demo-application.X"
+                        CT="1"
+                        CN="default"
+                        AC="true"
+                        BL="true"
+                        WD="../dspic33ak-demo-application.X"
+                        BC="${MAKE}  -f Makefile CONF=default"
+                        DBC="${MAKE}  -f Makefile CONF=default TYPE_IMAGE=DEBUG_RUN"
+                        CC="rm -rf &quot;build/default&quot; &quot;dist/default&quot;"
+                        OP="dist/default/production/dspic33ak-demo-application.X.production.hex"
+                        DOP="dist/default/debug/dspic33ak-demo-application.X.debug.elf"
+                        FL="dist/default/production/dspic33ak-demo-application.X.production.hex"
+                        PD="dist/default/production/dspic33ak-demo-application.X.production.elf"
+                        DD="dist/default/debug/dspic33ak-demo-application.X.debug.elf">
+          </makeArtifact>
           <useAlternateLoadableFile>false</useAlternateLoadableFile>
           <parseOnProdLoad>false</parseOnProdLoad>
           <alternateLoadableFile></alternateLoadableFile>
@@ -296,7 +323,7 @@
         <property key="enable-symbols" value="true"/>
         <property key="enable-unroll-loops" value="false"/>
         <property key="expand-pragma-config" value="false"/>
-        <property key="extra-include-directories" value=""/>
+        <property key="extra-include-directories" value="..\..\lib\cam_06048;..\..\"/>
         <property key="isolate-each-function" value="false"/>
         <property key="keep-inline" value="false"/>
         <property key="oXC16gcc-cnsts-mauxflash" value="false"/>
@@ -408,13 +435,13 @@
       </C30-LD>
       <C30Global>
         <property key="combine-sourcefiles" value="false"/>
-        <property key="common-include-directories" value=""/>
+        <property key="common-include-directories" value="..\..\lib\cam_06048;..\..\"/>
         <property key="dual-boot-partition" value="0"/>
         <property key="fast-math" value="false"/>
         <property key="generic-16-bit" value="false"/>
         <property key="legacy-libc" value="true"/>
         <property key="mpreserve-all" value="false"/>
-        <property key="oXC16glb-macros" value=""/>
+        <property key="oXC16glb-macros" value="ENABLE_CAM_06048_SHA"/>
         <property key="omit-pack-options" value="1"/>
         <property key="output-file-format" value="elf"/>
         <property key="preserve-all" value="false"/>
@@ -518,6 +545,8 @@
         <property key="memories.programmemory" value="true"/>
         <property key="memories.programmemory.ranges" value="800000-83ffff"/>
         <property key="poweroptions.powerenable" value="false"/>
+        <property key="programmerToGoFilePath"
+                  value="C:/MyWorkSpace/Projects/Secure_Debug/dspic33ak-secure-debug/dspic33ak256mps306/dspic33ak-secure-debug.X/debug/default/dspic33ak-secure-debug_ptg"/>
         <property key="programmerToGoImageName" value="dspic33ak-secure-debug_ptg"/>
         <property key="programoptions.donoteraseauxmem" value="false"/>
         <property key="programoptions.eraseb4program" value="true"/>
@@ -798,6 +827,8 @@
                   value="${memories.instruction.ram.ranges}"/>
         <property key="memories.programmemory" value="true"/>
         <property key="memories.programmemory.ranges" value="800000-83ffff"/>
+        <property key="programmerToGoFilePath"
+                  value="C:/MyWorkSpace/Projects/Secure Debug/Vineet Latest/Blue_Ridge/dspic33ak-secure-debug.X/debug/default/dspic33ak-secure-debug_ptg"/>
         <property key="programoptions.donoteraseauxmem" value="false"/>
         <property key="programoptions.eraseb4program" value="true"/>
         <property key="programoptions.pgmentry.voltage" value="high"/>

@@ -22,6 +22,7 @@
                 <sourceRootElem>../../common/utils/error_codes</sourceRootElem>
                 <sourceRootElem>../../common/utils/nvm</sourceRootElem>
                 <sourceRootElem>../../common/utils/read_public_key</sourceRootElem>
+                <sourceRootElem>../../dspic33ak256mps306/dspic33ak-secure-debug.X/irt</sourceRootElem>
             </sourceRootList>
             <confList>
                 <confElem>

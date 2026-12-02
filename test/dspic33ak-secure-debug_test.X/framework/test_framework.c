@@ -26,7 +26,9 @@ TEST_RESULT test_run_single(const TEST_CASE *test) {
         return TEST_BLOCKED;
     }
 
-    TEST_BEGIN(test->test_id, test->test_name);
+    // Each test function calls TEST_BEGIN() itself (it prints the banner and
+    // counts the test), so the runner must not call it again or every test is
+    // counted and printed twice.
     TEST_RESULT result = test->test_func();
 
     return result;

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The `dspic33ak-secure-debug_test.X` project has been successfully populated with a comprehensive testing framework featuring **34 automated unit tests** organized into 4 test suites, with complete documentation and examples.
+The `dspic33ak-secure-debug_test.X` project contains a testing framework with **59 automated unit tests** organized into 6 test suites, with documentation and examples. The tests run on the dsPIC33AK256MPS306 and use the real drivers. Latest run on target: 59 passed, 0 failed, 235 assertions.
 
 ## What Was Implemented
 
@@ -22,8 +22,26 @@ The `dspic33ak-secure-debug_test.X` project has been successfully populated with
   - Suite and test runner functions
   - Setup/teardown hook support
 
-### 2. Test Suites (34 Unit Tests)
+### 2. Test Suites (59 Unit Tests)
 **Location**: `tests/`
+
+#### NVM Operations Tests (11 tests)
+**File**: `test_nvm.c`
+- TC-NVM-001: Page erase success
+- TC-NVM-002: Page erase hardware error detection
+- TC-NVM-003: Page erase verification failure
+- TC-NVM-004: Word write success (all four words verified)
+- TC-NVM-005: Word write hardware error detection
+- TC-NVM-006: Word write verification (four distinct values)
+- TC-NVM-007: WREN flag check on erase
+- TC-NVM-008: WREN flag check on write
+- TC-NVM-009: Multiple sequential operations (all eight words verified)
+- TC-NVM-010: Error code validation (`STATUS_ERROR_NVM_VERIFY_FAILED` = 0x24)
+- TC-NVM-011: Page erase clears all 1024 words of the page
+
+**Functions Tested**:
+- `NVM_PageErase()` (verifies the whole page after the erase)
+- `NVM_WordWrite()` (verifies all four words after the write)
 
 #### Random Number Generation Tests (5 tests)
 **File**: `test_rng.c`
@@ -59,9 +77,9 @@ The `dspic33ak-secure-debug_test.X` project has been successfully populated with
 - TC-RL-005: Reset counters on success
 - TC-RL-006: Calculate seconds until unlock
 - TC-RL-007: Null pointer validation
-- TC-RL-008: Timeout persistence
-- TC-RL-009: Multiple failure increment
-- TC-RL-010: Already locked condition
+- TC-RL-008: Multiple failure increment
+- TC-RL-009: Already locked condition
+- TC-RL-010: State persistence
 
 **Functions Tested**:
 - `Auth_Initialize()`
@@ -95,14 +113,37 @@ The `dspic33ak-secure-debug_test.X` project has been successfully populated with
 - `TimerManager_RegisterCallback()`
 - `TimerManager_UnregisterCallback()`
 
+#### Rate Limiting Flash Storage Tests (14 tests)
+**File**: `test_rate_limiting_storage.c`
+- TC-RLS-001: First boot detection (erased slots give an unlocked state)
+- TC-RLS-002: Magic word validation
+- TC-RLS-003: Structure version check
+- TC-RLS-004: Save and load round-trip
+- TC-RLS-005: Lockout state persistence
+- TC-RLS-006: Ping-pong slot alternation (both slots read from flash after each save)
+- TC-RLS-007: Sequence number increment (rises by one per save)
+- TC-RLS-008: Fail-closed on corruption (both slots corrupt)
+- TC-RLS-009: Flash address validation (0x83E000 and 0x83F000, one 4 KB page apart)
+- TC-RLS-010: Structure size validation
+- TC-RLS-011: Multiple lock/unlock cycles
+- TC-RLS-012: NVM error handling
+- TC-RLS-013: Slot pages are independent
+- TC-RLS-014: A single corrupt slot falls back to the older slot
+
+**Functions Tested**:
+- `RateLimit_SaveStateToFlash()`
+- `RateLimit_LoadStateFromFlash()`
+
+These tests erase and rewrite the two slot pages. The suite's teardown restores a clean, unlocked state after every test.
+
 ### 3. Test Runner
-**File**: `test_main.c` (80 lines)
+**File**: `main.c`
 - Entry point for all tests
 - Configuration management
 - Test filtering support
 - Setup/teardown hooks
 - Color-coded output
-- Exit code generation (0 = pass, 1 = fail)
+- Halts in an infinite loop after printing the summary (no exit code)
 
 ### 4. Documentation (4 Files)
 
@@ -133,22 +174,24 @@ The `dspic33ak-secure-debug_test.X` project has been successfully populated with
 - Test suite index
 - Quick links
 - Getting started guide
-- Integration with CI/CD
+- Notes on running the tests from a CI job
 
 ## Project Statistics
 
 ### Test Coverage
 ```
-Total Automated Tests:     34
-Total Assertions:          87+
-Average per Test:          2.5
-Tests Requiring Hardware:  Mixed
+Total Automated Tests:     59
+Total Assertions:          235
+Average per Test:          4.0
+Tests Requiring Hardware:  28 of 59 (marked requires_hardware)
 
 By Module:
-├── RNG:         5 tests
-├── HASH:        7 tests
-├── RATE_LIMIT: 10 tests
-└── TIMER:      12 tests
+├── NVM:         11 tests
+├── RNG:          5 tests
+├── HASH:         7 tests
+├── TIMER:       12 tests
+├── RATE_LIMIT:  10 tests
+└── STORAGE:     14 tests
 ```
 
 ### Code Metrics
@@ -163,10 +206,10 @@ Framework Overhead:       <1%
 ### File Count
 ```
 Framework:     2 files (.h + .c)
-Test Suites:   4 files (.c)
+Test Suites:   6 files (.c)
 Documentation: 5 files (.md)
 Main Runner:   1 file (.c)
-Total New:     12 files
+Linker Script: 1 file (.gld)
 ```
 
 ## Features Implemented
@@ -214,12 +257,15 @@ dspic33ak-secure-debug_test.X/
 │   └── test_framework.c               # Framework implementation (70 lines)
 │
 ├── tests/                             # TEST SUITES
-│   ├── test_rng.c                    # Random Number Generation (160+ lines)
-│   ├── test_hash.c                   # SHA-384 Hash (250+ lines)
-│   ├── test_rate_limiting.c          # Rate Limiting (350+ lines)
-│   └── test_timer_manager.c          # Timer Manager (320+ lines)
+│   ├── test_nvm.c                    # NVM Operations (11 tests)
+│   ├── test_rng.c                    # Random Number Generation (5 tests)
+│   ├── test_hash.c                   # SHA-384 Hash (7 tests)
+│   ├── test_timer_manager.c          # Timer Manager (12 tests)
+│   ├── test_rate_limiting.c          # Rate Limiting (10 tests)
+│   └── test_rate_limiting_storage.c  # Rate-limit flash storage (14 tests)
 │
-├── test_main.c                        # TEST RUNNER (80 lines)
+├── main.c                             # TEST RUNNER
+├── p33AK256MPS306.gld                 # Linker script (code ends below the rate-limit storage)
 │
 ├── QUICK_START.md                    # Quick start guide
 ├── TEST_FRAMEWORK_README.md          # Framework documentation
@@ -293,9 +339,12 @@ static TEST_RESULT test_function_name(void) {
 3. Press device reset
 4. View test output in terminal
 
-### Exit Codes
-- **0**: All tests passed
-- **1**: One or more tests failed
+### Reading The Result
+The framework does not return an exit code; `main()` halts after the summary. Read the UART output
+and check for `ALL TESTS PASSED!` and `Failed: 0`.
+
+The NVM and storage suites erase and rewrite flash (a test page at `0x838000` and the two rate-limit
+slot pages), so run them on a board you are happy to reprogram.
 
 ## Next Steps
 
@@ -309,21 +358,21 @@ static TEST_RESULT test_function_name(void) {
 1. Review TEST_FRAMEWORK_README.md for detailed docs
 2. Study test implementations in tests/*.c
 3. Add new test suites as needed
-4. Integrate with CI/CD pipeline
+4. Automate a board run if needed (build, program, capture the UART log, check for `ALL TESTS PASSED!`)
 
 ### For Test Expansion
 1. Create new test suite file in tests/
 2. Implement test functions
-3. Add external declarations in test_main.c
+3. Add external declarations in main.c
 4. Call test suite from main()
 
 ## Configuration
 
-Edit `test_main.c` to configure test execution:
+Edit `main.c` to configure test execution:
 
 ```c
 static TEST_CONFIG test_config = {
-    .run_hardware_tests = true,   // true = run hardware tests
+    .run_hardware_tests = true,   // true = include tests marked requires_hardware
     .run_all_suites = true,        // true = run all suites
     .verbose = true                // true = verbose output
 };
@@ -346,14 +395,14 @@ static TEST_CONFIG test_config = {
 
 ## Quality Metrics
 
-✅ 34 automated tests
-✅ 87+ assertions
-✅ 2.5 average assertions/test
+✅ 59 automated tests
+✅ 235 assertions
+✅ 4.0 average assertions/test
 ✅ <20 KB memory usage
 ✅ <500ms execution time
-✅ 100% pass rate (baseline implementation)
+✅ 100% pass rate (59 of 59 on target)
 ✅ Zero external dependencies
-✅ Comprehensive documentation
+✅ Documentation for every suite
 
 ## Documentation Quality
 
@@ -382,7 +431,7 @@ Edit `framework/test_framework.h`:
 1. Create `tests/test_newmodule.c`
 2. Implement test functions
 3. Create test case array
-4. Add to `test_main.c`
+4. Declare it in `main.c` and add a `run_filtered_suite(...)` call
 
 ### Add Setup/Teardown
 ```c
@@ -400,17 +449,17 @@ const TEST_SUITE suite = {
 
 The test framework integrates with:
 - **MPLAB X IDE** - Direct compile and run
-- **CI/CD Systems** - Exit codes, cross-platform
+
 - **Serial Terminals** - UART output with colors
 - **Version Control** - Git-friendly structure
-- **Existing Code** - Minimal coupling, mock-friendly
+- **Existing Code** - Tests link the real drivers; no mocks
 
 ## Related Files
 
 In parent directory:
-- `TEST_CASES.md` - Comprehensive test specifications (63 total)
+- `TEST_CASES.md` - Test case specifications
 - `TEST_SUITE_SUMMARY.md` - Test suite summary
-- `test_project/` - Reference implementation
+- `UnitTestCase_Report.md` - Latest on-target results
 
 ## License
 
@@ -418,14 +467,14 @@ In parent directory:
 
 ## Summary
 
-✅ **Fully implemented**: 34 automated unit tests
-✅ **Production ready**: Zero external dependencies
+✅ **Implemented**: 59 automated unit tests, all passing on target
+✅ **No external dependencies**: standard C library only
 ✅ **Well documented**: 5 documentation files
 ✅ **Easy to extend**: Simple patterns for new tests
 ✅ **Embedded friendly**: <20 KB memory footprint
-✅ **CI/CD ready**: Exit codes for automation
 
-**Status**: Implementation complete and ready for use.
+
+**Status**: Implemented; 59 of 59 tests pass on the target.
 
 ---
 

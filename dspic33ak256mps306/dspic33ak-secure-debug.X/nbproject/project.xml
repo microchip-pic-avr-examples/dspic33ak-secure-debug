@@ -7,7 +7,9 @@
             <creation-uuid>0bb8d7ee-f136-455e-aac5-d0a63d990ed8</creation-uuid>
             <make-project-type>0</make-project-type>
             <sourceEncoding>ISO-8859-1</sourceEncoding>
-            <make-dep-projects/>
+            <make-dep-projects>
+                <make-dep-project>../dspic33ak-demo-application.X</make-dep-project>
+            </make-dep-projects>
             <sourceRootList>
                 <sourceRootElem/>
                 <sourceRootElem>../../dspic33a curiosity nano/dspic33ak-secure-debug-curiosity-nano.X/digital_signature_verification</sourceRootElem>
@@ -19,9 +21,8 @@
                 <sourceRootElem>../../secure-debug-utils/timer_manager</sourceRootElem>
                 <sourceRootElem>../../secure-debug-utils/read_public_key</sourceRootElem>
                 <sourceRootElem>../../secure-debug-utils/rate_limiting</sourceRootElem>
-                <sourceRootElem>../../common/utils/error_codes</sourceRootElem>
-                <sourceRootElem>../../common/utils/nvm</sourceRootElem>
-                <sourceRootElem>../../common/utils/read_public_key</sourceRootElem>
+                <sourceRootElem>../../lib/cam_06048/crypto</sourceRootElem>
+                <sourceRootElem>../../common/utils</sourceRootElem>
             </sourceRootList>
             <confList>
                 <confElem>

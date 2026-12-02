@@ -1,21 +1,21 @@
 /*
-� [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
-    Subject to your compliance with these terms, you may use Microchip 
-    software and any derivatives exclusively with Microchip products. 
-    You are responsible for complying with 3rd party license terms  
-    applicable to your use of 3rd party software (including open source  
-    software) that may accompany Microchip software. SOFTWARE IS ?AS IS.? 
-    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS 
-    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,  
-    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT 
-    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE, 
-    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY 
-    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF 
-    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE 
-    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP?S 
-    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT 
-    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR 
+    Subject to your compliance with these terms, you may use Microchip
+    software and any derivatives exclusively with Microchip products.
+    You are responsible for complying with 3rd party license terms
+    applicable to your use of 3rd party software (including open source
+    software) that may accompany Microchip software. SOFTWARE IS AS IS.
+    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS
+    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,
+    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT
+    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE,
+    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY
+    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF
+    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE
+    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIPS
+    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT
+    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR
     THIS SOFTWARE.
 */
 /**
@@ -145,7 +145,11 @@ Status_E __attribute__((space(prog), address(IRT_REGION_MEMORY_ADDRESS))) IRT_Ma
             (void)printf("\r\n[ERROR] Authentication locked. Try again in %lu seconds.", Auth_GetSecondsUntilUnlock(&authState));
             while (TimerManager_GetElapsedSecondsByType(TIMER_DELAY) < 1U)
             {
-                /* Poll until 1 second delay expires */
+                /* Continuously drain SPI buffer during lockout to discard stale data */
+                while (SPI1STATbits.SPIRBE == 0U)
+                {
+                    (void) SPI1BUF;  /* Discard data received during lockout period */
+                }
             }
             (void)TimerManager_Stop(TIMER_DELAY);
             /* Continue looping - timeout may expire and unlock the device */
@@ -317,6 +321,17 @@ Status_E IRT_ClearBKBUG(void)
  *
  * @return void No return value. Status output sent to printf (typically UART).
  */
+/**
+ * @brief Set DONE bit from IRT region (test helper)
+ * @details Must execute in IRT region. Sets DONE bit and returns to caller.
+ *          Placed at end of IRT region to avoid conflicts.
+ */
+void __attribute__((space(prog), address(0x80E000))) IRT_Set_DONE(void)
+{
+    IRTCTRLbits.DONE = 1;
+    asm("nop"); asm("nop"); asm("nop"); asm("nop");
+}
+
 void IRT_PrintStatusRegistersValues(void)
 {
     (void)printf("\n\n\n\r\n ");

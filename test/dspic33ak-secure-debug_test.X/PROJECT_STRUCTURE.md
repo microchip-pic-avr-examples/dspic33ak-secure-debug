@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-The `dspic33ak-secure-debug_test.X` project is a comprehensive test suite for the dsPIC33AK256MPS306 Secure Debug (IRT) implementation. It contains 34 automated unit tests organized into 4 test suites with a lightweight, embedded-friendly test framework.
+The `dspic33ak-secure-debug_test.X` project is a test suite for the dsPIC33AK256MPS306 Secure Debug (IRT) implementation. It contains 59 automated unit tests organized into 6 test suites with a lightweight, embedded-friendly test framework. The tests run on the device and use the real drivers.
 
 ## Directory Layout
 
@@ -13,18 +13,22 @@ dspic33ak-secure-debug_test.X/
 │   ├── test_framework.h               # Header: test structures, macros, assertions
 │   └── test_framework.c               # Implementation: framework logic
 │
-├── tests/                             # Test Suites (34 automated tests)
+├── tests/                             # Test Suites (59 automated tests)
+│   ├── test_nvm.c                    # NVM Operations (11 tests)
 │   ├── test_rng.c                    # Random Number Generation (5 tests)
 │   ├── test_hash.c                   # SHA-384 Hash Generation (7 tests)
+│   ├── test_timer_manager.c          # Timer Management (12 tests)
 │   ├── test_rate_limiting.c          # Rate Limiting/Authentication (10 tests)
-│   └── test_timer_manager.c          # Timer Management (12 tests)
+│   └── test_rate_limiting_storage.c  # Rate-limit flash storage (14 tests)
 │
-├── test_main.c                        # Main test runner and entry point
+├── main.c                             # Main test runner and entry point
+├── p33AK256MPS306.gld                 # Linker script (code ends below the rate-limit storage)
 │
-├── TEST_FRAMEWORK_README.md           # Comprehensive framework documentation
+├── TEST_FRAMEWORK_README.md           # Framework documentation
 ├── PROJECT_STRUCTURE.md               # This file
 ├── QUICK_START.md                     # Quick start guide
-└── TEST_CASES_REFERENCE.md            # Reference to TEST_CASES.md
+├── TESTING_OVERVIEW.md                # Overview
+└── IMPLEMENTATION_SUMMARY.md          # Implementation summary
 ```
 
 ## File Descriptions
@@ -47,6 +51,26 @@ dspic33ak-secure-debug_test.X/
 - Global statistics tracking: `g_test_stats`
 
 ### Test Suite Files
+
+#### `tests/test_nvm.c` - NVM Operations Tests
+**11 Tests:**
+- TC-NVM-001: Page erase success
+- TC-NVM-002: Page erase hardware error detection
+- TC-NVM-003: Page erase verification failure
+- TC-NVM-004: Word write success (all four words verified)
+- TC-NVM-005: Word write hardware error detection
+- TC-NVM-006: Word write verification (four distinct values)
+- TC-NVM-007: WREN flag check on erase
+- TC-NVM-008: WREN flag check on write
+- TC-NVM-009: Multiple sequential operations (all eight words verified)
+- TC-NVM-010: Error code validation (`STATUS_ERROR_NVM_VERIFY_FAILED` is 0x24)
+- TC-NVM-011: Page erase clears all 1024 words of the page
+
+**Functions Tested:**
+- `NVM_PageErase()` - Erase a 4 KB page and verify it
+- `NVM_WordWrite()` - Write 128 bits and verify all four words
+
+**Note:** erases and writes a test page at `0x838000`.
 
 #### `tests/test_rng.c` - Random Number Generation Tests
 **5 Tests:**
@@ -86,9 +110,9 @@ dspic33ak-secure-debug_test.X/
 - TC-RL-005: Reset counters on success
 - TC-RL-006: Calculate seconds until unlock
 - TC-RL-007: Null pointer validation
-- TC-RL-008: Timeout persistence
-- TC-RL-009: Multiple failures increment
-- TC-RL-010: Already locked error handling
+- TC-RL-008: Multiple failures increment
+- TC-RL-009: Already locked error handling
+- TC-RL-010: State persistence
 
 **Functions Tested:**
 - `Auth_Initialize()` - Initialize authentication state
@@ -122,9 +146,32 @@ dspic33ak-secure-debug_test.X/
 - `TimerManager_RegisterCallback()` - Register callback
 - `TimerManager_UnregisterCallback()` - Unregister callback
 
+#### `tests/test_rate_limiting_storage.c` - Rate Limit Flash Storage Tests
+**14 Tests:**
+- TC-RLS-001: First boot detection (erased slots give an unlocked state)
+- TC-RLS-002: Magic word validation
+- TC-RLS-003: Structure version check
+- TC-RLS-004: Save and load round-trip
+- TC-RLS-005: Lockout state persistence
+- TC-RLS-006: Ping-pong slot alternation (both slots read from flash after each save)
+- TC-RLS-007: Sequence number increment (rises by one per save)
+- TC-RLS-008: Fail-closed on corruption (both slots corrupt)
+- TC-RLS-009: Flash address validation (0x83E000 and 0x83F000, one 4 KB page apart)
+- TC-RLS-010: Structure size validation
+- TC-RLS-011: Multiple lock/unlock cycles
+- TC-RLS-012: NVM error handling
+- TC-RLS-013: Slot pages are independent
+- TC-RLS-014: A single corrupt slot falls back to the older slot
+
+**Functions Tested:**
+- `RateLimit_SaveStateToFlash()` - Save state to the older slot (ping-pong)
+- `RateLimit_LoadStateFromFlash()` - Load the newest valid slot, or fail closed
+
+**Note:** erases and rewrites both slot pages; the suite's teardown restores a clean, unlocked state after every test.
+
 ### Main Files
 
-#### `test_main.c` - Test Runner Entry Point
+#### `main.c` - Test Runner Entry Point
 - **Purpose**: Main entry point for test execution
 - **Functions**:
   - `main()`: Initialize framework and run all test suites
@@ -136,7 +183,7 @@ dspic33ak-secure-debug_test.X/
   - Setup/teardown support
   - Color-coded output
   - Test summary generation
-  - Exit code based on pass/fail
+  - Halts in an infinite loop after printing the summary (no exit code)
 
 ### Documentation Files
 
@@ -162,10 +209,9 @@ dspic33ak-secure-debug_test.X/
 - File descriptions
 - Key concepts
 
-#### `TEST_CASES_REFERENCE.md`
-- Reference to detailed TEST_CASES.md
-- Link to comprehensive test case documentation
-- Organized by category (unit, integration, security)
+#### `TESTING_OVERVIEW.md` and `IMPLEMENTATION_SUMMARY.md`
+- Overview of the suites, statistics and how to run them
+- Implementation notes for the framework and the test project
 
 ## Key Concepts
 
@@ -203,7 +249,7 @@ static TEST_RESULT test_function_name(void) {
 ```
 Application Start
     ↓
-test_main() entry point
+main() entry point
     ↓
 TEST_INIT() - Initialize statistics, print header
     ↓
@@ -218,7 +264,7 @@ For each test suite:
     ↓
 TEST_SUMMARY() - Print statistics and results
     ↓
-Return exit code (0 = all passed, 1 = failures)
+Halt (while (1)); the result is read from the UART output
 ```
 
 ## Test Statistics
@@ -227,11 +273,13 @@ Return exit code (0 = all passed, 1 = failures)
 
 | Category | Count |
 |----------|-------|
+| NVM Tests | 11 |
 | RNG Tests | 5 |
 | Hash Tests | 7 |
-| Rate Limiting Tests | 10 |
 | Timer Tests | 12 |
-| **Total** | **34** |
+| Rate Limiting Tests | 10 |
+| Rate Limit Storage Tests | 14 |
+| **Total** | **59** |
 
 ### Test Characteristics
 
@@ -239,8 +287,8 @@ Return exit code (0 = all passed, 1 = failures)
 |--------|---------|
 | Framework Size | ~2 KB |
 | Test Code Size | ~8 KB |
-| Total Assertions | 87+ |
-| Avg Assertions/Test | 2.5 |
+| Total Assertions | 235 |
+| Avg Assertions/Test | 4.0 |
 | Execution Time | <500ms |
 | Memory Usage | <20 KB |
 
@@ -261,7 +309,7 @@ Test Project
 dspic33ak-secure-debug_test.X
     ├── Framework (reusable)
     ├── Test suites
-    ├── Mock implementations (as needed)
+    ├── Copies of the sources under test
     └── Main test runner
 ```
 
@@ -292,17 +340,17 @@ static const TEST_CASE xxx_test_cases[] = {
 
 ### Tests Not Running
 - Check UART configuration (115200 baud)
-- Verify test_main() is set as entry point
+- Verify the project builds with its own linker script (`p33AK256MPS306.gld`)
 - Check build output for compilation errors
 
 ### Assertion Failures
 - Add debug output to test
-- Check mock function implementations
+- Check the code under test (the tests use the real drivers)
 - Verify test assumptions
 
 ### Hanging Tests
 - Check for infinite loops
-- Verify timeout values in mocks
+- Verify timeout values in the code under test
 - Add watchdog timeout
 
 ## Performance Considerations
@@ -319,7 +367,7 @@ static const TEST_CASE xxx_test_cases[] = {
 - Total: <20 KB
 
 ### Optimization Tips
-- Use hardware mocks for PC testing
+- Tests marked `requires_hardware` can be skipped with `run_hardware_tests = false` in `main.c`
 - Reduce assertion count for critical tests
 - Batch related tests in same suite
 
@@ -331,7 +379,7 @@ static const TEST_CASE xxx_test_cases[] = {
 4. **Error Handling**: Test both success and failure paths
 5. **Documentation**: Comment complex test logic
 6. **Assertion Density**: Aim for 2-5 assertions per test
-7. **Mock Usage**: Mock external dependencies
+7. **Flash Tests**: Tests that erase or write flash must restore a known state in teardown
 
 ## Future Extensions
 
@@ -353,9 +401,9 @@ static const TEST_CASE xxx_test_cases[] = {
 ## Related Files
 
 In the parent directory:
-- `TEST_CASES.md` - Comprehensive test specifications (63 test cases total)
+- `TEST_CASES.md` - Test case specifications
 - `TEST_SUITE_SUMMARY.md` - Summary of test coverage
-- `test_project/` - Reference implementation
+- `UnitTestCase_Report.md` - Latest on-target results
 
 ## License
 

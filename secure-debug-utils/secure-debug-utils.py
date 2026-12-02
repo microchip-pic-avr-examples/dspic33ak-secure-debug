@@ -157,10 +157,10 @@ class icd_cmd():
         self.cmd.runScript("EnterTMOD_LV")
         self.inTMOD = True
 
-    def enterTMOD12(self):
+    def enterIrtInteractiveMode(self):
         self.inTMOD = True
-        EnterTMOD12 = b'\xb1\xb2\x00\x94\x01\x00\xb0\xa0\x01\x00\xb1\xa0\xe8\x03\xb4\xb2\xc2\x12\x4a\xa0\xf4\x01\xb0\xa0\xf4\x01\xb5$\x00\x00\x00\x00\xb4\x00\x10\x80\x00'
-        self.sendCustomCommand(EnterTMOD12)
+        EnterIrtInteractiveMode = b'\xb1\xb2\x00\x94\x01\x00\xb0\xa0\x01\x00\xb1\xa0\xe8\x03\xb4\xb2\xc2\x12\x4a\xa0\xf4\x01\xb0\xa0\xf4\x01\xb5$\x00\x00\x00\x00\xb4\x00\x10\x80\x00'
+        self.sendCustomCommand(EnterIrtInteractiveMode)
 
     def exitTMOD(self):
         self.cmd.runScript("ExitTMOD")
@@ -256,15 +256,15 @@ class icd_cmd():
     def main(self):
         # print("Device ID = ", self.getDeviceID())
 
-        ## TMOD12 entry
-        self.enterTMOD12()
+        ## IRT Interactive Mode entry
+        self.enterIrtInteractiveMode()
 
         time.sleep(1)
         key = input("Press Y/y to continue or any other key to cancel for Authentication\n")
         ascii_value = ord(key)
         hex_val = hex(ascii_value)
         if hex_val == "0x59" or hex_val == "0x79":
-            print("Entering TMOD12 Mode")
+            print("Entering IRT Interactive Mode")
             try:
                 self.send(int(hex_val, 16))
             except:
@@ -341,9 +341,9 @@ class icd_cmd():
             print("Signature send error:", e)
 
         time.sleep(2)
-        EnterTMODx = b'\xb1\xb2\x00\x94\x01\x00\xb0\xa0\x01\x00\xb1\xa0\xe8\x03\xb4\xb1\xc1\x12\x4a\xa0\xf4\x01\xb0\xa0\xf4\x01\xb5$\x00\x00\x00\x00\xb4\x00\x10\x80\x00'
-        self.sendCustomCommand(EnterTMODx)
-        self.exitTMOD()
+        # EnterTMODx = b'\xb1\xb2\x00\x94\x01\x00\xb0\xa0\x01\x00\xb1\xa0\xe8\x03\xb4\xb1\xc1\x12\x4a\xa0\xf4\x01\xb0\xa0\xf4\x01\xb5$\x00\x00\x00\x00\xb4\x00\x10\x80\x00'
+        # self.sendCustomCommand(EnterTMODx)
+        # self.exitTMOD()
 
         print ("**************************** END OF PROGRAM *****************************************")
 

@@ -2,7 +2,7 @@
 
 ## Welcome!
 
-This project contains a **complete, production-ready testing framework** with **34 automated unit tests** for the dsPIC33AK Secure Debug (IRT) implementation.
+This project contains a **complete, production-ready testing framework** with **59 automated unit tests** for the dsPIC33AK Secure Debug (IRT) implementation.
 
 ## 🚀 Quick Start
 
@@ -22,17 +22,19 @@ This project contains a **complete, production-ready testing framework** with **
 
 ## 📊 Test Coverage
 
-**34 Automated Unit Tests:**
+**59 Automated Unit Tests:**
 
 | Suite | Tests | Status |
 |-------|-------|--------|
+| NVM Operations | 11 | ✅ Complete |
 | Random Number Generation | 5 | ✅ Complete |
 | SHA-384 Hash Generation | 7 | ✅ Complete |
-| Rate Limiting | 10 | ✅ Complete |
 | Timer Manager | 12 | ✅ Complete |
-| **Total** | **34** | **✅ Ready** |
+| Rate Limiting | 10 | ✅ Complete |
+| Rate Limiting Flash Storage | 14 | ✅ Complete |
+| **Total** | **59** | **✅ Ready** |
 
-**87+ Assertions** covering:
+**235 Assertions** (latest run on target: 59 passed, 0 failed, 0 skipped) covering:
 - Functional correctness
 - Error handling
 - Edge cases
@@ -138,12 +140,15 @@ dspic33ak-secure-debug_test.X/
 ├── framework/                      # Test Framework
 │   ├── test_framework.h           # Definitions (250 lines)
 │   └── test_framework.c           # Implementation (70 lines)
-├── tests/                         # Test Suites (34 tests)
-│   ├── test_rng.c                # Random Number (160 lines)
-│   ├── test_hash.c               # Hash (207 lines)
-│   ├── test_rate_limiting.c      # Rate Limiting (254 lines)
-│   └── test_timer_manager.c      # Timer (275 lines)
-├── test_main.c                    # Main runner (112 lines)
+├── tests/                         # Test Suites (59 tests)
+│   ├── test_nvm.c                # NVM Operations (11 tests)
+│   ├── test_rng.c                # Random Number (5 tests)
+│   ├── test_hash.c               # Hash (7 tests)
+│   ├── test_timer_manager.c      # Timer (12 tests)
+│   ├── test_rate_limiting.c      # Rate Limiting (10 tests)
+│   └── test_rate_limiting_storage.c  # Rate Limit Flash Storage (14 tests)
+├── main.c                         # Main runner
+├── p33AK256MPS306.gld             # Linker script (code ends below the rate-limit storage)
 ├── README.md                      # This file
 ├── QUICK_START.md                # Quick start
 ├── TESTING_OVERVIEW.md           # Overview
@@ -166,9 +171,9 @@ dspic33ak-secure-debug_test.X/
 ## 📈 Statistics
 
 ```
-Total Tests:          34
-Total Assertions:     87+
-Assertions/Test:      2.5 average
+Total Tests:          59
+Total Assertions:     235
+Assertions/Test:      4.0 average
 Framework Size:       ~2 KB
 Test Code Size:       ~8 KB
 Total Memory:         <20 KB
@@ -178,7 +183,7 @@ Framework Overhead:   <1%
 
 ## 🔧 Configuration
 
-Edit `test_main.c` to configure:
+Edit `main.c` to configure:
 
 ```c
 static TEST_CONFIG test_config = {
@@ -215,10 +220,11 @@ static TEST_RESULT test_example_001(void) {
 ...
 
 ================ TEST SUMMARY ================
-Total Tests:      34
-Passed:           34
+Total Tests:      59
+Passed:           59
 Failed:           0
-Total Assertions: 87
+Skipped:          0
+Total Assertions: 235
 
 ALL TESTS PASSED! ✓
 ```
@@ -243,19 +249,18 @@ See QUICK_START.md for step-by-step guide
 
 ### 4. Check All Specs
 ```
-Read ../TEST_CASES.md for all 63 test specifications
+Read ../TEST_CASES.md for all test specifications
 ```
 
 ## 🔗 Related Documentation
 
-- **[../TEST_CASES.md](../TEST_CASES.md)** - All 63 test case specifications
+- **[../TEST_CASES.md](../TEST_CASES.md)** - All test case specifications
 - **[../TEST_SUITE_SUMMARY.md](../TEST_SUITE_SUMMARY.md)** - Test suite summary
-- **[../test_project/](../test_project/)** - Reference implementation
 
 ## ❓ FAQ
 
 **Q: How do I run just one test?**
-A: Modify `test_main.c` to comment out other suites
+A: Modify `main.c` to comment out other `run_filtered_suite(...)` calls
 
 **Q: How do I add a new test?**
 A: See QUICK_START.md section "Add a New Test"
@@ -267,7 +272,7 @@ A: Check QUICK_START.md troubleshooting section
 A: Yes! It's completely independent and reusable
 
 **Q: How do I skip hardware tests?**
-A: Set `run_hardware_tests = false` in `test_main.c`
+A: Set `run_hardware_tests = false` in `main.c`
 
 ## 🤝 Support
 

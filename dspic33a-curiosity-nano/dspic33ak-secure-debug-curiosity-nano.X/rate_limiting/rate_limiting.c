@@ -1,5 +1,5 @@
 /*
-© [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
     Subject to your compliance with these terms, you may use Microchip
     software and any derivatives exclusively with Microchip products.
@@ -29,8 +29,13 @@
 // Section: Included Files
 #include "rate_limiting.h"
 #include "../timer_manager/timer_manager.h"
-#include <stdio.h>
+/* cppcheck-suppress premium-misra-c-2025-21.6 */
+/* coverity[misra_c_2012_rule_21_6_violation] */
+/* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
+#include <stdio.h>  /* Deviation: Debug/development logging only */
+/* PRQA S 5124 -- */
 #include <string.h>
+#include "common/utils/debug_log.h"
 
 // Section: Interface Functions
 
@@ -56,13 +61,13 @@ Status_E Auth_CheckRateLimit(AUTHENTICATION_STATE *state)
 
     if (elapsed >= AUTH_LOCKOUT_DURATION) {
         /* Lockout period expired - unlock device */
-        (void)printf("\r\n[INFO] Authentication lockout period expired. System unlocked.");
+        LOG_RATE_LIMIT_UNLOCK();
         state->locked = 0;
         state->failedAttempts = 0;
         state->lastAttemptTime = 0;
         (void)TimerManager_Stop(TIMER_TMR1);
 
-        (void)printf("\r\n[INFO] Saving unlocked state to flash.");
+        LOG_RATE_INFO("Saving unlock state");
         /* Call save function - will be handled by the caller */
 
         return STATUS_SUCCESS;
@@ -70,10 +75,10 @@ Status_E Auth_CheckRateLimit(AUTHENTICATION_STATE *state)
 
     /* Still locked */
     uint32_t secondsRemaining = AUTH_LOCKOUT_DURATION - elapsed;
-    (void)printf("\r\n[ERROR] Authentication locked. Try again in %lu seconds.", secondsRemaining);
+    LOG_RATE_LIMIT_LOCK(secondsRemaining);
 
     return Status_LogErrorWithMessage(STATUS_ERROR_AUTH_LOCKED,
-                                     "Too many failed authentication attempts");
+                                     "Too many failed attempts");
 }
 
 /**
@@ -96,8 +101,7 @@ Status_E Auth_RecordFailure(AUTHENTICATION_STATE *state)
     state->failedAttempts++;
     state->lastAttemptTime = 0;  /* Will be set when locked */
 
-    (void)printf("\r\n[WARNING] Authentication failed. Attempt %d of %d",
-           state->failedAttempts, MAX_AUTH_ATTEMPTS);
+    LOG_RATE_LIMIT_ATTEMPT(state->failedAttempts, MAX_AUTH_ATTEMPTS);
 
     /* Check if max attempts exceeded */
     if (state->failedAttempts >= MAX_AUTH_ATTEMPTS) {
@@ -105,16 +109,16 @@ Status_E Auth_RecordFailure(AUTHENTICATION_STATE *state)
         state->locked = 1;
         state->lastAttemptTime = 0;  /* Will store timeoutElapsed in flash */
 
-        (void)printf("\r\n[ERROR] Maximum authentication attempts exceeded!");
-        (void)printf("\r\n[ERROR] System locked for %d seconds.", AUTH_LOCKOUT_DURATION);
+        LOG_ERROR("Max attempts exceeded!");
+        LOG_RATE_LIMIT_LOCK(AUTH_LOCKOUT_DURATION);
 
         /* Start timer to count timeout seconds */
         (void)TimerManager_ResetCounter();
         (void)TimerManager_Start(TIMER_TMR1);
-        (void)printf("\r\n[INFO] Timeout tracking started.");
+        LOG_RATE_INFO("Timeout tracking started");
 
         return Status_LogErrorWithMessage(STATUS_ERROR_MAX_ATTEMPTS_EXCEEDED,
-                                         "Authentication rate limit exceeded");
+                                         "Rate limit exceeded");
     }
 
     return STATUS_SUCCESS;
@@ -129,9 +133,10 @@ Status_E Auth_RecordSuccess(AUTHENTICATION_STATE *state)
     if (state == NULL) {
         return STATUS_ERROR_NULL_POINTER;
     }
+
     /* Only reset counters if there were previous failed attempts */
     if (state->failedAttempts > 0U) {
-        (void)printf("\r\n[INFO] Failed attempt counter reset (was %d).", state->failedAttempts);
+        LOG_RATE_INFO("Failed attempts reset (was %d)", state->failedAttempts);
         uint8_t wasLocked = state->locked;
         state->failedAttempts = 0;
         state->locked = 0;
@@ -141,7 +146,7 @@ Status_E Auth_RecordSuccess(AUTHENTICATION_STATE *state)
         if (wasLocked == LOCKED_STATE) {
             (void)TimerManager_Stop(TIMER_TMR1);
             (void)TimerManager_ResetCounter();
-            (void)printf("\r\n[INFO] Timeout tracking stopped. Counter reset.");
+            LOG_RATE_INFO("Timeout stopped");
         }
     } else {
         (void)printf("\r\n[INFO] No previous failures - counter already at 0.");

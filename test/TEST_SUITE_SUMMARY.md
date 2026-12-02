@@ -1,455 +1,275 @@
-# Test Suite Creation Summary
+# Test Suite Summary
 
 ## Overview
 
-A **complete, production-ready test suite** has been created for the dsPIC33A Secure Debug implementation with comprehensive test coverage, documentation, and automation.
+An on-target unit test suite for the dsPIC33A Secure Debug implementation. The suite runs on the
+dsPIC33AK256MPS306 and reports results over the UART. This document summarises what the suite
+covers, how it is organised and the result of the latest run.
+
+**Latest run on target: 59 tests, 59 passed, 0 failed, 0 skipped, 0 blocked, 235 assertions.**
 
 ---
 
-## What Was Created
+## What Is In The Test Project
 
 ### 1. Test Case Documentation
-**File**: `TEST_CASES.md` (63 test cases)
+**File**: `TEST_CASES.md`
 
-Comprehensive test case documentation including:
-- 32 Unit Tests (RNG, Hash, Signature, Rate Limiting, Timer, BKBUG)
-- 20 Integration Tests (IRT flow, Crypto, NVM, Hardware)
-- 11 Security Tests (Attack resistance, Access control, Key management)
-- End-to-End Tests (Production workflow, Field service scenarios)
+Specifications for the unit tests (NVM, RNG, hash, signature, rate limiting, rate-limit flash
+storage, timer, BKBUG) plus the integration, security, hardware, negative, performance and
+end-to-end test cases that are specified but not automated.
 
 ### 2. Test Project Implementation
-**Directory**: `test_project/` (14 files)
+**Project**: `dspic33ak-secure-debug_test.X` (MPLAB X)
 
-A complete test automation framework with:
+#### Test framework
+- `framework/test_framework.h` - assertion macros, result codes and statistics
+- `framework/test_framework.c` - suite runner and summary printer
 
-#### Test Framework
-- `framework/test_framework.h` - Assertion macros and test infrastructure
-- `framework/test_framework.c` - Framework implementation
+#### Automated test suites (59 tests)
+| File | Suite | Tests | Assertions |
+|------|-------|------:|-----------:|
+| `tests/test_nvm.c` | NVM (Non-Volatile Memory) Operations | 11 | 44 |
+| `tests/test_rng.c` | Random Number Generation | 5 | 9 |
+| `tests/test_hash.c` | SHA-384 Hash Generation | 7 | 7 |
+| `tests/test_timer_manager.c` | Timer Manager | 12 | 25 |
+| `tests/test_rate_limiting.c` | Authentication Rate Limiting | 10 | 18 |
+| `tests/test_rate_limiting_storage.c` | Rate Limiting Flash Storage (power-glitch protection) | 14 | 132 |
+| **Total** | | **59** | **235** |
 
-#### Automated Test Suites (34 tests)
-- `tests/test_rng.c` - Random Number Generation (5 tests)
-- `tests/test_hash.c` - SHA-384 Hash Generation (7 tests)
-- `tests/test_rate_limiting.c` - Authentication Rate Limiting (10 tests)
-- `tests/test_timer_manager.c` - Timer Management (12 tests)
+#### Test runner
+- `main.c` - initialises the device, runs the suites in order (NVM, RNG, hash, timer, rate
+  limiting, rate-limit flash storage) and prints the summary.
 
-#### Mock Implementations
-- `mocks/mock_crypto.c` - Mock RNG, SHA-384, ECDSA
-- `mocks/mock_hardware.c` - Mock SPI, Timer, NVM
-
-#### Test Infrastructure
-- `test_main.c` - Main test runner with configuration
-- `test_data/test_vectors.h` - Known test vectors
-- `Makefile` - Build system (PC and device targets)
-- `run_tests.bat` - Windows automation script
-- `run_tests.sh` - Linux/Mac automation script
-
-#### Documentation
-- `README.md` - Complete test suite documentation
-- `QUICKSTART.md` - Getting started guide
-- `TEST_PROJECT_OVERVIEW.md` - Detailed overview
-- `.gitignore` - Version control configuration
+#### Linker script
+- `p33AK256MPS306.gld` - based on the 256 IRT script. The test image links the IRT sources and the
+  tests together, so code is allowed from `0x800004` up to `0x83E000`, just below the IRT-owned
+  rate-limit storage (FPR1: `0x83E000`-`0x83FFFF`). A build-time `ASSERT` fails the link if the
+  code region ever reaches the storage pages.
 
 ---
 
 ## Test Coverage Summary
 
-### Automated Tests: 34 Tests Implemented
+### Automated tests: 59 implemented, all passing on target
 
-| Module | Test Count | Status |
-|--------|-----------|---------|
+| Module | Tests | Status |
+|--------|------:|--------|
+| NVM Operations | 11 | ✅ Complete |
 | Random Number Generation | 5 | ✅ Complete |
 | Hash Generation (SHA-384) | 7 | ✅ Complete |
-| Rate Limiting | 10 | ✅ Complete |
 | Timer Manager | 12 | ✅ Complete |
-| **TOTAL** | **34** | **✅ Ready** |
+| Rate Limiting | 10 | ✅ Complete |
+| Rate Limiting Flash Storage | 14 | ✅ Complete |
+| **TOTAL** | **59** | **✅ Pass** |
 
-### Test Assertions: 87 Total
+### Assertions: 235 total
 - Functional verification
-- Error handling validation
-- NULL pointer checking
-- Boundary condition testing
-- Security validation
+- Error handling and NULL pointer checks
+- Full-range flash verification (every word of a write and of an erased page)
+- Rate-limit storage checked directly from the slot contents in flash
+- Fail-closed behaviour on corrupted slots
 
-### Documented Test Cases: 63 Total
-- 34 Automated unit tests (implemented)
-- 29 Integration/manual tests (documented in TEST_CASES.md)
+### Documented test cases
+- 59 automated unit tests (implemented and passing)
+- Further unit, integration, security, hardware, negative, performance and end-to-end cases are
+  specified in `TEST_CASES.md` but are not automated.
 
 ---
 
 ## Key Features
 
-### ✅ Dual-Target Support
-- **PC Testing**: Run tests on development PC using mocks
-- **Device Testing**: Run tests on actual dsPIC33AK256MPS306 hardware
+### ✅ Runs on the target
+- Tests run on the dsPIC33AK256MPS306 and use the real NVM controller, TRNG, hash engine, timer
+  and rate-limiting code. There are no mocks.
 
-### ✅ Test Framework Capabilities
-- Lightweight (embedded-friendly, no external dependencies)
-- Color-coded output (GREEN=pass, RED=fail, YELLOW=skip)
-- Comprehensive assertion macros (9 types)
-- Setup/teardown hooks per test suite
-- Test statistics and reporting
-- Configurable test execution
-
-### ✅ Build System
-- Makefile with PC and device targets
-- Automated test scripts for Windows and Linux
-- Clean/rebuild support
-- Help documentation built-in
-
-### ✅ Mock Infrastructure
-- Complete crypto mocking (RNG, hash, signature verification)
-- Hardware peripheral mocking (SPI, timer, NVM)
-- Enables PC-based testing without hardware
-
----
-
-## How to Use
-
-### Quick Start (PC Testing)
-
-**Windows:**
-```batch
-cd test_project
-run_tests.bat
-```
-
-**Linux/Mac:**
-```bash
-cd test_project
-chmod +x run_tests.sh
-./run_tests.sh
-```
-
-### Expected Output
-```
-================================================================================
-         dsPIC33A Secure Debug Test Suite
-================================================================================
-
->>> Test Suite: Random Number Generation Tests
-[TC-RNG-001] Generate Valid Random Number ... PASS (3 assertions)
-[TC-RNG-002] Null Pointer Validation ... PASS (1 assertions)
-...
-
-================================================================================
-                          TEST SUMMARY
-================================================================================
-Total Tests:      34
-Passed:           34
-Failed:           0
-Skipped:          0
-Blocked:          0
-Total Assertions: 87
-
-ALL TESTS PASSED!
-================================================================================
-```
-
-### Device Testing
-
-1. Build for device:
-   ```bash
-   cd test_project
-   make TARGET=device
-   ```
-
-2. Program device using MPLAB X or PICkit 5
-
-3. Connect serial terminal (115200 baud)
-
-4. Observe test results on UART
+### ✅ Test framework capabilities
+- Lightweight and embedded-friendly, no external dependencies
+- Colour-coded output (green = pass, red = fail, yellow = skip)
+- Assertion macros: `ASSERT`, `ASSERT_EQ`, `ASSERT_NE`, `ASSERT_NULL`, `ASSERT_NOT_NULL`,
+  `ASSERT_MEM_EQ`, `ASSERT_STR_EQ`, `ASSERT_TRUE`, `ASSERT_FALSE`
+- Setup/teardown hooks per suite. The storage suite restores a clean, unlocked state after every
+  test so a failing test cannot leave the device locked.
+- Per-test and overall statistics
 
 ---
 
 ## Test Capabilities
 
-### What Can Be Tested
+### What Is Tested
+
+✅ **NVM Operations**
+- Page erase and word write success
+- Hardware error and WREN flag handling
+- Readback verification of all four words of a 128-bit write
+- A page erase clears all 1024 words of the 4 KB page
+- Multiple sequential operations
+- Error code values (the new `STATUS_ERROR_NVM_VERIFY_FAILED` is appended at `0x24`; existing codes keep their values)
 
 ✅ **Random Number Generation**
-- Generate 256 bytes of random data
+- 256 bytes of random data
 - Device ID retrieval and consistency
-- 260-byte challenge generation (256 random + 4 device ID)
-- Randomness quality validation
+- 260-byte challenge (256 random + 4 device ID)
+- Randomness quality
 
 ✅ **Hash Generation (SHA-384)**
-- 48-byte hash generation
-- Hash determinism (same input → same hash)
-- Avalanche effect (small change → different hash)
-- Zero-length input handling
-- Context cleanup after hashing
+- 48-byte hash, determinism, avalanche effect
+- Zero-length input and NULL handling
+- Context cleanup
 
 ✅ **Rate Limiting**
-- Initial unlocked state
-- Failed attempt tracking
-- Lockout after max attempts (3)
+- Initial unlocked state, failed attempt tracking
+- Lockout after the maximum attempts (3)
 - Authentication blocking during lockout
-- Auto-unlock after timeout (300s)
-- Counter persistence across resets
+- Counter reset on success
+
+✅ **Rate Limiting Flash Storage (power-glitch protection)**
+- First boot detection (erased slots give an unlocked, zero-attempt state)
+- Magic word and version checks
+- Save and load round-trip, lockout persistence, repeated lock/unlock cycles
+- Ping-pong alternation, verified by reading both slots from flash after every save
+- Sequence number rises by exactly one on each save
+- Fail-closed when both slots are corrupt
+- A single corrupt slot falls back to the older valid slot
+- Erasing one slot leaves the other intact (each slot owns its own 4 KB page)
+- Slot addresses (`0x83E000` and `0x83F000`), spacing and structure size
 
 ✅ **Timer Management**
-- Timer initialization
-- Start/stop operations
-- Multiple concurrent timers
-- Timeout detection
-- Callback registration
-- Counter management
+- Initialisation, start/stop, multiple timers, timeout detection, callbacks, counter reset
 
-✅ **Error Handling**
-- NULL pointer validation across all modules
-- Invalid parameter detection
-- Error code verification
-- Graceful degradation
+---
 
-✅ **Security Features**
-- Data clearing after use (sensitive data)
-- Brute force protection validation
-- Randomness quality checks
+## Known Gaps
+
+- **Erased pair after provisioning.** If both slots are erased on a device that has already been
+  provisioned, load treats that as first boot (unlocked). TC-RLS-001 documents this behaviour; there
+  is no provisioning marker yet.
+- **FPR1 write protection is not tested here.** The earlier `test_rate_limit_protection.c` (which
+  checked that the application cannot write the slot pages) has been removed from the project. Those
+  checks only make sense once the IRT has finished and the partition is locked (`PLCK = 1`,
+  `DONE = 1`), which is not the state of this test image, where the IRT code and the tests run
+  together and the slot pages are written on purpose. The protection settings themselves
+  (`FPR1ST_START`/`FPR1END_END`) are fixed in `config_bits.c` and are not read back by any test.
+- **CRC and slot validation are tested indirectly.** `CalculateCRC32` and `ValidateSlot` are
+  `static` in the driver, so the tests exercise them through save and load (a flipped CRC bit is
+  rejected, a good one is accepted) but have no known-vector test of the CRC itself.
+- **A bad word deep inside an erased page** is not planted deliberately, so there is no test
+  that `NVM_PageErase` returns `STATUS_ERROR_NVM_VERIFY_FAILED` for it.
+- **Power loss during a save** is not simulated.
+
+---
+
+## Requirements
+
+### Device testing
+- MPLAB X IDE v6.35 or later
+- XC-DSC compiler 3.31 (project setting)
+- dsPIC33AK-MP DFP 1.4.260 (project setting)
+- Debugger/programmer supported by the project (PKoB4 hybrid is configured)
+- dsPIC33AK256MPS306 device
+- Serial terminal to read the UART output
+
+---
+
+## How To Run
+
+1. Open `dspic33ak-secure-debug_test.X` in MPLAB X.
+2. Build the project. The build uses the project's own linker script, `p33AK256MPS306.gld`.
+3. Program the device.
+4. Open a serial terminal on the board's UART port and reset the device.
+5. Read the results. The storage suite writes to the two rate-limit slot pages and the NVM suite
+   writes to a test page at `0x838000`, so run it on a board that can be reprogrammed.
+
+### Expected output (abbreviated)
+
+```
+================================================================================
+         dsPIC33A Secure Debug Test Suite
+================================================================================
+
+>>> Test Suite: NVM (Non-Volatile Memory) Operations
+
+[TC-NVM-001] Page Erase Success ... PASS (2 assertions)
+...
+[TC-NVM-011] Page Erase Clears Whole Page ... PASS (9 assertions)
+>>> Test Suite Complete
+
+...
+
+================================================================================
+                          TEST SUMMARY
+================================================================================
+Total Tests:      59
+Passed:           59
+Failed:           0
+Skipped:          0
+Blocked:          0
+Total Assertions: 235
+
+ALL TESTS PASSED!
+================================================================================
+```
+
+---
+
+## Adding New Tests
+
+1. Add the test function to the relevant file in `tests/` (or a new file, added to the project).
+2. Start the function with `TEST_BEGIN("TC-XXX-NNN", "Name");`, use the `ASSERT_*` macros, and end
+   with `TEST_END();`. Each test must call `TEST_BEGIN` itself; the runner does not.
+3. Add the test to the suite's `TEST_CASE` array.
+4. If it is a new suite, declare it in `main.c` and add a `run_filtered_suite(...)` call.
+
+```c
+static TEST_RESULT test_new_001(void) {
+    TEST_BEGIN("TC-NEW-001", "Description");
+    ASSERT_EQ(actual, expected);
+    TEST_END();
+}
+```
+
+Tests that write flash should restore a known state in the suite's teardown.
 
 ---
 
 ## Documentation Structure
 
 ```
-dspic33ak256mps306/
+test/
+├── TEST_CASES.md                 # Test case specifications
+├── TEST_SUITE_SUMMARY.md         # This file (overview and latest result)
+├── UnitTestCase_Report.md        # Captured output of an earlier run
 │
-├── TEST_CASES.md                 # 63 test cases (all scenarios)
-├── TEST_SUITE_SUMMARY.md         # This file (overview)
-│
-└── test_project/
-    ├── README.md                 # Test suite documentation
-    ├── QUICKSTART.md             # Getting started
-    ├── TEST_PROJECT_OVERVIEW.md  # Detailed overview
-    │
+└── dspic33ak-secure-debug_test.X/
+    ├── main.c                    # Test runner
+    ├── p33AK256MPS306.gld        # Linker script (code ends below the rate-limit storage)
     ├── framework/                # Test framework
-    ├── tests/                    # 34 automated tests
-    ├── mocks/                    # Mock implementations
-    ├── test_data/                # Test vectors
-    └── ...
+    ├── tests/                    # 6 test files, 59 tests
+    ├── irt/, rate_limiting/, ... # Sources under test (copies of the 256 project sources)
+    └── README.md and other notes # Project documentation
 ```
-
----
-
-## Benefits
-
-### For Development
-- ✅ Fast feedback loop (tests run in <1 second on PC)
-- ✅ Catch regressions before commit
-- ✅ Verify bug fixes
-- ✅ Document expected behavior
-
-### For Quality Assurance
-- ✅ Automated validation
-- ✅ Consistent, repeatable testing
-- ✅ Easy execution on any platform
-- ✅ Clear pass/fail criteria
-
-### For Continuous Integration
-- ✅ CI/CD pipeline integration ready
-- ✅ Automated regression testing
-- ✅ Exit codes for automation
-- ✅ Cross-platform support
 
 ---
 
 ## Test Statistics
 
-### Build & Execution Performance
-| Metric | PC | Device |
-|--------|-----|--------|
-| Build Time | 2-5 sec | 10-20 sec |
-| Test Execution | <1 sec | 5-10 sec |
-| Total Time | <10 sec | ~30 sec |
-
-### Code Coverage
-- **Core Module Coverage**: ~85%
-- **Function Coverage**: >90%
-- **Error Path Coverage**: >80%
-
-### Test Metrics
-- **34 automated tests** with **87 assertions**
-- **Zero external dependencies**
-- **100% deterministic** (no flaky tests)
-
----
-
-## Adding New Tests
-
-### Simple 3-Step Process
-
-1. **Create test file** in `tests/`
-2. **Add to test_main.c**
-3. **Update Makefile**
-
-Example:
-```c
-// tests/test_new.c
-static TEST_RESULT test_new_001(void) {
-    TEST_BEGIN("TC-NEW-001", "Description");
-    ASSERT_EQ(actual, expected);
-    TEST_END();
-}
-
-const TEST_SUITE new_suite = { ... };
-```
-
-Rebuild and run - that's it!
-
----
-
-## Requirements
-
-### PC Testing (Minimal)
-- ✅ GCC or compatible C compiler
-- ✅ Make utility
-- ✅ ~10 MB disk space
-- ✅ No special libraries needed
-
-### Device Testing
-- ✅ MPLAB X IDE v6.35+
-- ✅ XC16 compiler
-- ✅ PICkit 5 debugger
-- ✅ dsPIC33AK256MPS306 device
-- ✅ Serial terminal (for output)
-
----
-
-## Files Created
-
-### Documentation Files (4)
-1. `TEST_CASES.md` - 63 test case specifications
-2. `TEST_SUITE_SUMMARY.md` - This summary
-3. `test_project/README.md` - Test suite documentation
-4. `test_project/QUICKSTART.md` - Quick start guide
-5. `test_project/TEST_PROJECT_OVERVIEW.md` - Detailed overview
-
-### Source Code Files (10)
-1. `framework/test_framework.h` - Framework header
-2. `framework/test_framework.c` - Framework implementation
-3. `tests/test_rng.c` - RNG tests (5 tests)
-4. `tests/test_hash.c` - Hash tests (7 tests)
-5. `tests/test_rate_limiting.c` - Rate limiting tests (10 tests)
-6. `tests/test_timer_manager.c` - Timer tests (12 tests)
-7. `mocks/mock_crypto.c` - Crypto mocks
-8. `mocks/mock_hardware.c` - Hardware mocks
-9. `test_data/test_vectors.h` - Test vectors
-10. `test_main.c` - Main test runner
-
-### Build/Automation Files (4)
-1. `Makefile` - Build system
-2. `run_tests.bat` - Windows script
-3. `run_tests.sh` - Linux/Mac script
-4. `.gitignore` - Version control
-
-**Total: 18 files created**
-
----
-
-## Next Steps
-
-### Immediate Actions
-1. **Try it out**: Run `test_project/run_tests.bat` or `run_tests.sh`
-2. **Review results**: Check test output
-3. **Test on device**: Build with `make TARGET=device`
-
-### Development Workflow
-1. Write new code
-2. Add corresponding tests
-3. Run test suite
-4. Fix any failures
-5. Commit when all tests pass
-
-### Integration into CI/CD
-```yaml
-# Example CI configuration
-steps:
-  - checkout code
-  - cd test_project
-  - make test
-  - if failed, abort build
-```
-
----
-
-## Troubleshooting
-
-### Common Issues
-
-**"make: command not found"**
-- Install MinGW (Windows) or build-essential (Linux)
-
-**"Tests compile but crash"**
-- Ensure using PC build (`make` not `make TARGET=device`)
-- Try `make clean` then `make`
-
-**"All tests skip"**
-- Normal for PC build - hardware tests are skipped
-- Run on device for full hardware test coverage
-
-See `QUICKSTART.md` for detailed troubleshooting.
-
----
-
-## Success Criteria
-
-### ✅ All Deliverables Complete
-- [x] 63 test cases documented
-- [x] 34 automated tests implemented
-- [x] Test framework created
-- [x] Mock infrastructure implemented
-- [x] Build system configured
-- [x] Documentation written
-- [x] Automation scripts created
-
-### ✅ Quality Metrics Met
-- [x] All 34 tests pass on PC
-- [x] Code compiles without warnings
-- [x] Documentation complete and clear
-- [x] Easy to run (2 commands)
-
-### ✅ Production Ready
-- [x] No external dependencies
-- [x] Cross-platform support
-- [x] CI/CD ready
-- [x] Extensible design
+| Metric | Value |
+|--------|-------|
+| Automated tests | 59 |
+| Assertions | 235 |
+| Passed | 59 |
+| Failed | 0 |
+| Skipped | 0 |
+| Blocked | 0 |
 
 ---
 
 ## Summary
 
-You now have a **complete, professional-grade test suite** for the dsPIC33A Secure Debug implementation:
+The suite verifies the NVM driver, the random-number and hash services, the timer manager, the
+authentication rate limiter and, in particular, the flash storage that keeps the lockout state
+across resets. The storage tests inspect the two slot pages directly, so they check that saves
+alternate between the slots, that sequence numbers rise, that corruption fails closed and that the
+two slots really are independent.
 
-### ✨ What You Get
-- **34 working automated tests** ready to run
-- **Complete test framework** with 9 assertion types
-- **Mock infrastructure** for PC testing
-- **Dual-target support** (PC and device)
-- **Comprehensive documentation** (5 docs)
-- **Build automation** (Makefile + scripts)
-- **Zero external dependencies**
-
-### 🚀 Getting Started
-```bash
-cd test_project
-./run_tests.sh  # or run_tests.bat on Windows
-```
-
-That's it! Tests will compile and run automatically.
-
-### 📊 Results
-In less than 10 seconds, you'll see results for all 34 tests with colored output showing which passed, failed, or were skipped.
-
----
-
-## Contact & Support
-
-For issues:
-1. Check `QUICKSTART.md` for common problems
-2. Review test output for error messages
-3. Verify hardware connections (for device testing)
-4. Check `README.md` for detailed documentation
-
----
-
-**Happy Testing! 🎉**
-
-The test suite is ready to use and will help ensure the secure debug implementation is robust, reliable, and secure.
+**Latest run on target:** 59 tests, 59 passed, 0 failed, 0 skipped, 235 assertions.

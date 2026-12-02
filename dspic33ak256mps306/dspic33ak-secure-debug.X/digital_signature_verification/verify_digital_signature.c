@@ -1,21 +1,21 @@
 /*
-� [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
-    Subject to your compliance with these terms, you may use Microchip 
-    software and any derivatives exclusively with Microchip products. 
-    You are responsible for complying with 3rd party license terms  
-    applicable to your use of 3rd party software (including open source  
-    software) that may accompany Microchip software. SOFTWARE IS ?AS IS.? 
-    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS 
-    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,  
-    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT 
-    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE, 
-    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY 
-    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF 
-    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE 
-    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP?S 
-    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT 
-    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR 
+    Subject to your compliance with these terms, you may use Microchip
+    software and any derivatives exclusively with Microchip products.
+    You are responsible for complying with 3rd party license terms
+    applicable to your use of 3rd party software (including open source
+    software) that may accompany Microchip software. SOFTWARE IS "AS IS."
+    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS
+    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,
+    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT
+    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE,
+    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY
+    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF
+    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE
+    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP'S
+    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT
+    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR
     THIS SOFTWARE.
  */
 /**
@@ -26,7 +26,7 @@
 
 // Section: Included Files
 #include "verify_digital_signature.h"
-#include "../../../common/utils/error_codes/error_codes.h"
+#include "common/utils/error_codes/error_codes.h"
 #include "../mcc_generated_files/spi_client/spi1.h"
 #include <string.h>
 
@@ -57,7 +57,7 @@ void convert4BytesSignatureToBytes(uint8_t *dst, const uint32_t *src, uint16_t c
 
 /**
  * @brief Reads ECDSA P-384 signature from SPI and cryptographically verifies it.
- * @details Reads 96-byte signature via SPI (24 x 32-bit words) with timeout protection,
+ * @details Reads 96-byte signature via SPI (24 x 32-bit words) without a timeout,
  *          converts to byte format, retrieves public key from keystore, then
  *          verifies signature against provided hash using hardware crypto accelerator.
  *
@@ -73,10 +73,15 @@ void convert4BytesSignatureToBytes(uint8_t *dst, const uint32_t *src, uint16_t c
 Status_E IRT_ReadSignatureDataAndVerify(uint8_t *hashToVerify) {
     VALIDATE_POINTER(hashToVerify);
 
+    /* PRQA S 3684 ++ */ /* MISRA Rule 18.8 deviation - array size is a constant macro */
+    /* cppcheck-suppress premium-misra-c-2025-18.8 */
     uint32_t signatureDataIn24Bytes[P384_CURVE_SIGNATURE_SIZE_IN_4_BYTES] = {0};
+    /* cppcheck-suppress premium-misra-c-2025-18.8 */
     uint8_t publicKey[P384_CURVE_PUBLIC_KEY_SIZE_IN_BYTES];
     int8_t hashStatus = 0;
+    /* cppcheck-suppress premium-misra-c-2025-18.8 */
     uint8_t signatureDataInBytes[P384_CURVE_SIGNATURE_SIZE_IN_BYTES];
+    /* PRQA S 3684 -- */
 
     SPI1_Send(SPI_DUMMY_DATA);
 
