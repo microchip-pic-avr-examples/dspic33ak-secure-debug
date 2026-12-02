@@ -1,5 +1,5 @@
 /*
-© [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
     Subject to your compliance with these terms, you may use Microchip
     software and any derivatives exclusively with Microchip products.
@@ -31,7 +31,7 @@
 
 // Section: Included Files
 #include <stdint.h>
-#include "../../../common/utils/error_codes/error_codes.h"
+#include "common/utils/error_codes/error_codes.h"
 
 #ifdef __cplusplus
 extern "C" {

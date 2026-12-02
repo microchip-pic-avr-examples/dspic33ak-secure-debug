@@ -1,21 +1,21 @@
 /*
-� [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
-    Subject to your compliance with these terms, you may use Microchip 
-    software and any derivatives exclusively with Microchip products. 
-    You are responsible for complying with 3rd party license terms  
-    applicable to your use of 3rd party software (including open source  
-    software) that may accompany Microchip software. SOFTWARE IS ?AS IS.? 
-    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS 
-    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,  
-    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT 
-    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE, 
-    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY 
-    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF 
-    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE 
-    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP?S 
-    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT 
-    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR 
+    Subject to your compliance with these terms, you may use Microchip
+    software and any derivatives exclusively with Microchip products.
+    You are responsible for complying with 3rd party license terms
+    applicable to your use of 3rd party software (including open source
+    software) that may accompany Microchip software. SOFTWARE IS "AS IS."
+    NO WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS
+    SOFTWARE, INCLUDING ANY IMPLIED WARRANTIES OF NON-INFRINGEMENT,
+    MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. IN NO EVENT
+    WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE,
+    INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY
+    KIND WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF
+    MICROCHIP HAS BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE
+    FORESEEABLE. TO THE FULLEST EXTENT ALLOWED BY LAW, MICROCHIP'S
+    TOTAL LIABILITY ON ALL CLAIMS RELATED TO THE SOFTWARE WILL NOT
+    EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR
     THIS SOFTWARE.
 */
 
@@ -30,16 +30,20 @@
 #define VERIFY_DIGITALSIGNATURE_H
 
 // Section: Included Files
-#include <stdio.h>
+/* cppcheck-suppress premium-misra-c-2025-21.6 */
+/* coverity[misra_c_2012_rule_21_6_violation] */
+/* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
+#include <stdio.h>  /* Deviation: Debug/development logging only */
+/* PRQA S 5124 -- */
 #include <xc.h>
 #include <stdint.h>
-#include "../../../common/utils/error_codes/error_codes.h"
-#include "../../../common/utils/read_public_key/read_public_key.h"
+#include "common/utils/error_codes/error_codes.h"
+#include "common/utils/read_public_key/read_public_key.h"
 #include "../mcc_generated_files/spi_client/spi1.h"
-#include "../common.h"
-#include "../crypto/common_crypto/crypto_hash.h"
-#include "../crypto/drivers/wrapper/crypto_cam06048_wrapper.h"
-#include "../crypto/common_crypto/crypto_digsign.h"
+#include "common/utils/common.h"
+#include "crypto/common_crypto/crypto_hash.h"
+#include "crypto/drivers/wrapper/crypto_cam06048_wrapper.h"
+#include "crypto/common_crypto/crypto_digsign.h"
 
 #ifdef	__cplusplus
 extern "C" {
@@ -71,24 +75,23 @@ Status_E IRT_GenerateHash(uint8_t *inputData, uint8_t *hashedData, uint32_t inpu
 
 /**
  * @brief Reads ECDSA P-384 signature from SPI and verifies against hash.
- * @details Reads signature data via SPI with timeout protection, retrieves public key
+ * @details Reads signature data via SPI (waits for each word with no timeout), retrieves public key
  *          from keystore, converts data format, and performs ECDSA P-384 verification
  *          using cryptographic hardware.
  *
- * @param[in] hashToVerify Pointer to SHA-384 hash for signature verification (uint8_t[]).
+ * @param[in] hashToVerify Pointer to SHA-384 hash for signature verification (uint8_t*).
  *                         Must not be NULL. Must point to valid 48-byte SHA-384 hash.
  *
  * @return Status_E result code:
  *         - STATUS_SUCCESS: Signature valid and verified against hash.
- *         - STATUS_ERROR_NULL_POINTER: randArray2 is NULL.
- *         - STATUS_ERROR_TIMEOUT: SPI read timeout waiting for signature data.
+ *         - STATUS_ERROR_NULL_POINTER: hashToVerify is NULL.
  *         - STATUS_ERROR_SIGNATURE_VERIFY_FAILED: Signature verification operation failed.
  *         - STATUS_ERROR_KEYSTORE_ACCESS_FAILED: Public key read failed.
  *         Other errors propagated from dependency functions (readPublicKey, etc).
  *
- * @note Signature size: 96 bytes (P-384 ECDSA). SPI timeout: 1,000,000 iterations.
+ * @note Signature size: 96 bytes (P-384 ECDSA). The SPI read has no timeout; the caller is blocked until the debugger has sent all 24 words.
  */
-Status_E IRT_ReadSignatureDataAndVerify(uint8_t hashToVerify[]);
+Status_E IRT_ReadSignatureDataAndVerify(uint8_t *hashToVerify);
 
 /**
  * @brief Reads ECDSA P-384 public key from secure keystore memory.

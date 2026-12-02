@@ -1,5 +1,5 @@
 /*
-    � [2026] Microchip Technology Inc. and its subsidiaries.
+    Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
     Subject to your compliance with these terms, you may use Microchip
     software and any derivatives exclusively with Microchip products.
@@ -86,7 +86,7 @@ typedef enum {
     STATUS_ERROR_NONCE_INVALID = 0x0F,
     /** @brief Public key verification failed. */
     STATUS_ERROR_PUBKEY_INVALID = 0x10,
-    /** @brief Debug access already granted. */
+    /** @brief Debug access already enabled. */
     STATUS_ERROR_DEBUG_ALREADY_ENABLED = 0x11,
 
     /* Memory & Storage Errors (0x12 - 0x16) */
@@ -132,6 +132,10 @@ typedef enum {
     STATUS_ERROR_RESOURCE_BUSY = 0x22,
     /** @brief Watchdog timer triggered. */
     STATUS_ERROR_WATCHDOG_TIMEOUT = 0x23,
+
+    /* Added after the original codes: appended so existing values stay stable (0x24+) */
+    /** @brief NVM operation verification failed - readback mismatch. */
+    STATUS_ERROR_NVM_VERIFY_FAILED = 0x24,
 
     /* Unknown/Generic Errors */
     /** @brief Unknown or unspecified error. */
@@ -267,7 +271,7 @@ typedef enum {
         {                                        \
             return (status);                     \
         }                                        \
-    } while (0)
+    } while (false)
 
 /**
  * @brief Execute cleanup and return if status indicates error.
@@ -283,7 +287,7 @@ typedef enum {
             (cleanup);                                \
             return (status);                          \
         }                                             \
-    } while (0)
+    } while (false)
 
 /**
  * @brief Validate pointer and return error if NULL.
@@ -296,7 +300,7 @@ typedef enum {
         if ((ptr) == NULL) { \
             return STATUS_ERROR_NULL_POINTER; \
         } \
-    } while(0)
+    } while(false)
 
 /**
  * @brief Validate parameter is within range.
@@ -311,7 +315,7 @@ typedef enum {
         if ((value) < (min) || (value) > (max)) { \
             return STATUS_ERROR_PARAM_OUT_OF_RANGE; \
         } \
-    } while(0)
+    } while(false)
 
 // Section: Error Message Mapping (for debugging/logging)
 
@@ -330,18 +334,6 @@ const char* Status_GetErrorMessage(Status_E status);
  * @note Only declare function, implementation in error_codes.c
  */
 const char* Status_GetErrorName(Status_E status);
-
-/**
- * @brief Log error with details.
- * @param file Source filename where error occurred.
- * @param line Line number where error occurred.
- * @param function Function name where error occurred.
- * @param status Status code to log.
- * @return (Status_E) The status code passed in (for chaining).
- * @note Only declare function, implementation in error_codes.c
- */
-Status_E Status_LogError(const char* file, uint16_t line,
-                         const char* function, Status_E status);
 
 /**
  * @brief Log error with custom message.

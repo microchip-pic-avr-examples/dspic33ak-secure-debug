@@ -1,5 +1,5 @@
 /*
- © [2026] Microchip Technology Inc. and its subsidiaries.
+Copyright (c) [2026] Microchip Technology Inc. and its subsidiaries.
 
     Subject to your compliance with these terms, you may use Microchip
     software and any derivatives exclusively with Microchip products.
@@ -26,7 +26,11 @@
  *          for the Interactive mode (IRT) system.
  */
 
-#include <stdio.h>
+/* cppcheck-suppress premium-misra-c-2025-21.6 */
+/* coverity[misra_c_2012_rule_21_6_violation] */
+/* PRQA S 5124 ++ */ /* MISRA Rule 21.6 deviation - stdio required for debug logging */
+#include <stdio.h>  /* Deviation: Debug/development logging only */
+/* PRQA S 5124 -- */
 #include <string.h>
 #include "error_codes.h"
 
@@ -93,6 +97,10 @@ static const char* error_messages[] = {
     "Operation timeout exceeded",
     "Resource temporarily unavailable",
     "Watchdog timer triggered",
+
+
+    /* Appended after original codes (0x24) */
+    "NVM operation verification failed - readback mismatch",
 };
 
 /**
@@ -156,7 +164,11 @@ static const char* error_names[] = {
     /* Timeout Errors (0x21 - 0x23) */
     "STATUS_ERROR_TIMEOUT",
     "STATUS_ERROR_RESOURCE_BUSY",
-    "STATUS_ERROR_WATCHDOG_TIMEOUT"
+    "STATUS_ERROR_WATCHDOG_TIMEOUT",
+
+
+    /* Appended after original codes (0x24) */
+    "STATUS_ERROR_NVM_VERIFY_FAILED"
 };
 
 /**
@@ -206,28 +218,6 @@ const char* Status_GetErrorName(Status_E status)
     else {
         return "UNKNOWN_STATUS";
     }
-}
-
-/**
- * @brief Log error with file, line, and function information.
- * @param (const char*) file Source filename where error occurred.
- * @param (uint16_t) line Line number where error occurred.
- * @param (const char*) function Function name where error occurred.
- * @param (Status_E) status Status code to log.
- * @return (Status_E) The status code passed in (for chaining).
- */
-Status_E Status_LogError(const char* file, uint16_t line,
-                         const char* function, Status_E status)
-{
-    if (IS_ERROR(status)) {
-        (void)printf("\r\n[ERROR] %s (0x%02X) @ %s:%u in %s()",
-               Status_GetErrorName(status),
-               status,
-               file,
-               line,
-               function);
-    }
-    return status;
 }
 
 /**

@@ -1,5 +1,5 @@
 
-/* 
+/*
 ********************************************************************************
 *        !!THIS FILE IS AUTO GENERATED AND SHOULD NOT BE MANUALLY EDITED!!     *
 *                                                                              *
@@ -7,9 +7,9 @@
 * README.md located at the root of this demo.                                  *
 ********************************************************************************
 
-File auto-generated based on the parameters contained in keystore.json. 
-Contains the public key used for verifying the authenticity and integrity of the 
-signature used to sign the application code. 
+File auto-generated based on the parameters contained in keystore.json.
+Contains the public key used for verifying the authenticity and integrity of the
+signature used to sign the application code.
  */
 
 #define KEY_ADDRESS 0x80D000ul
@@ -17,28 +17,28 @@ signature used to sign the application code.
 
     ; Executable Partition Code Signing Public Key (secp384r1)
 #warning "NOTE - THE GENERATED KEYS FOR THIS DEMO ARE NOT SECURE AND ARE FOR DEMO PURPOSES ONLY!! Do not use these keys in production. For production purposes, generate secure key pairs using a secure key generation system, such as an HSM. See demo documentation for more details."
-    .long 0x4a6a8404
-    .long 0x657048d4
-    .long 0x4483b4d3
-    .long 0xa5991ce6
-    .long 0x34746f2c
-    .long 0xf26cef75
-    .long 0x8bfc0e22
-    .long 0x73cfcd1e
-    .long 0x9b673edd
-    .long 0xeae0399e
-    .long 0xa7bf8422
-    .long 0xffd26119
-    .long 0xd8148467
-    .long 0x0f141b7d
-    .long 0xac501521
-    .long 0x7828350f
-    .long 0x3c5f9069
-    .long 0x3a6b734d
-    .long 0x9cb80288
-    .long 0x72117456
-    .long 0xdc0396e6
-    .long 0xd69ae8f4
-    .long 0xfa391c66
-    .long 0x4158044e
-    .long 0x0000000f
+    .long 0x17f77604
+    .long 0xc93ec2c6
+    .long 0x7adfb7dc
+    .long 0xd233dc4e
+    .long 0x55ca346a
+    .long 0x2f829d3d
+    .long 0x38722537
+    .long 0xdd77da98
+    .long 0x620a277a
+    .long 0x043bc7a5
+    .long 0xf3e61245
+    .long 0xf5919d95
+    .long 0xf7ee4253
+    .long 0xf5ca5374
+    .long 0x5069a956
+    .long 0x5512f171
+    .long 0x35cea5bf
+    .long 0xd6442944
+    .long 0x4cff00af
+    .long 0xd36edbd5
+    .long 0x239b3b66
+    .long 0xdd76a70f
+    .long 0x158ed9a7
+    .long 0xb1b75d11
+    .long 0x0000007d
