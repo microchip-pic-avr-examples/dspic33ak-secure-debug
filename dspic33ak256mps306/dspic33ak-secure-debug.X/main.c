@@ -93,6 +93,21 @@ int main(void)
     asm("nop");
     asm("nop");
 
+    /* Wait for DONE (IRTCTRL[2]) to read back as 1, then invalidate the
+     * instruction cache and ISBs so no IRT-region lines remain cached when
+     * control passes to the application. CHEINV clears itself when
+     * invalidation completes. BTSS/BTSC are not supported 
+    */
+    asm volatile(
+        "1: mov IRTCTRL, w0    \n"  /* Read IRTCTRL */
+        "btst.z w0, #2         \n"  /* Z = ~DONE */
+        "bra z, 1b             \n"  /* DONE clear (Z=1): keep waiting */
+        "bset CHECON, #11      \n"  /* Set CHEINV */
+        "2: mov CHECON, w0     \n"  /* Read CHECON */
+        "btst.z w0, #11        \n"  /* Z = ~CHEINV */
+        "bra nz, 2b            \n"  /* CHEINV still set: keep waiting */
+    );
+
     /* Jump to application - one-way transfer, never returns.
      * The first word of the application's interrupt table holds the address of the
      * application's __reset, so its C runtime runs before main(). */

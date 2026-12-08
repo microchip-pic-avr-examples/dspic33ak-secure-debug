@@ -91,7 +91,7 @@
       - [6.7.5 ICSP Lines Used for Communication](#675-icsp-lines-used-for-communication)
       - [6.7.6 IRT Interactive Mode Entry Sequence: MCHR](#676-irt-interactive-mode-entry-sequence-mchr)
    - [6.8 Debug Access Behavior](#68-debug-access-behavior)
-   - [6.9 Launching the Debugger Without Reprogramming](#69-launching-the-debugger-without-reprogramming)
+   - [6.9 Launching the Debugger for Secure Debug](#69-launching-the-debugger-for-secure-debug)
       - [6.9.1 Prerequisites](#691-prerequisites)
       - [6.9.2 What is BKBUG?](#692-what-is-bkbug)
       - [6.9.3 Enable Launch Debugger Option](#693-enable-launch-debugger-option)
@@ -1227,19 +1227,23 @@ The MCHR sequence is a predefined entry pattern recognized by the device hardwar
 
 > If authentication gets stuck in the middle and eventually fails, stop the running command and re-run it.
 
-<a name="69-launching-the-debugger-without-reprogramming"></a>
-### 6.9 Launching the Debugger Without Reprogramming
+<a name="69-launching-the-debugger-for-secure-debug"></a>
+### 6.9 Launching the Debugger for Secure Debug
 
 MPLAB X IDE provides a **"Launch Debugger Main Project"** option that allows you to start a debug session **without reprogramming the device**. This is useful when the device is already programmed and you only want to attach the debugger.
+
+> **Important: Launch Debugger is the only way to debug once Secure Debug is enabled.** When all three conditions in [Section 1.3](#13-secure-debug-configuration-requirements) are met (IRT defined, configured and programmed; `FSECDBG_SECDBG` enabled; `FWPUCB_WPUCB` set), the IRT and application regions can be debugged only through **Launch Debugger Main Project**. Do not use the normal **Debug Main Project** option on such a device. A normal debug run rebuilds the ELF file and programs the new ELF into the device. The new ELF's memory regions do not match the protected IRT memory, so programming it violates the immutability of the IRT (Immutable Root of Trust). This can cause device failure and leave the device unusable.
+>
+> **Launch Debugger works only after successful authentication.** It can also be run during the development stage, when `FWPUCB_WPUCB` is not yet set, to check the live status of the EAA and DBG bits. Use **Launch Debugger Main Project** for every debug session on a device in this state.
 
 <a name="691-prerequisites"></a>
 #### 6.9.1 Prerequisites
 
 Before using Launch Debugger option:
-1. ✅ **Device already programmed** with your application code
+1. ✅ **Device already programmed** with your IRT+Application code
 2. ✅ **Authentication completed successfully** using the secure debug script
 3. ✅ **BKBUG flag cleared** by the IRT firmware after successful authentication (see [Section 6.9.2 What is BKBUG?](#692-what-is-bkbug))
-4. ✅ **PICkit® 5 connected** to device via ICSP pins
+4. ✅ **PICkit® 5 or PKOB4 connected** to device via ICSP pins 
 
 **Important:** Both authentication and BKBUG clearing must be completed. If either is missing, the debugger will fail to launch.
 
@@ -1290,7 +1294,7 @@ Ensure authentication completes successfully and BKBUG flag is cleared.
 **Step 2: Debug Session Starts**
 
 The debugger:
-1. Connects to PICkit® 5
+1. Connects to PICkit® 5 or PKOB4 (debugger tool)
 2. Verifies device is authenticated (EAA=1, DBG=1, BKBUG cleared)
 3. Attaches to the running device **without reprogramming**
 4. Halts execution at current program counter or set breakpoint
@@ -1339,7 +1343,7 @@ Failed to reset the device
    3. Erasing
 
 7. When authentication is done and the EAA bit is set:
-   1. Application code changes can be programmed into the device
+   1. Application code changes can be programmed into the device through bootloader and other means
    2. Programming IRT code changes is **NOT** possible
    3. Once the IRT region is programmed and all conditions that enable the secure debug features are met, the IRT cannot be changed.
 
