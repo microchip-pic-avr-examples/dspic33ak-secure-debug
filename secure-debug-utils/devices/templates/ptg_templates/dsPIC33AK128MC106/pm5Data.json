@@ -1,0 +1,16 @@
+[ {
+  "packageType" : 531,
+  "structVersion" : 1,
+  "socketId" : "116",
+  "gndPinsLo" : "0x08084042",
+  "gndPinsHi" : "0x00000021",
+  "vddPinsLo" : "0x90108084",
+  "vddPinsHi" : "0x00000040",
+  "vppPinsLo" : "0x00000000",
+  "vppPinsHi" : "0x00000100",
+  "pgmClkPin" : 22,
+  "pgmDataPin" : 21,
+  "pgmTdiPin" : 0,
+  "pgmTmsPin" : 0,
+  "pgmAuxPin" : 0
+} ]
